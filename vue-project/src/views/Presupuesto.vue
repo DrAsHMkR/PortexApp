@@ -98,7 +98,7 @@ function calcularPresupuesto() {
         const km = (metros / 1000).toFixed(2);
 
         router.push({
-          name: "calculo",
+          name: "Calculo",
           query: {
             km,
             tipo: selected.value,
