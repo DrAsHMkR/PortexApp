@@ -1,22 +1,38 @@
-<template>
-  <div class="login-container">
-    <h1>Iniciar Sesión</h1>
-  </div>
-</template>
+
 
 <script>
 export default {
+  data() {
+    return {
+      username: '',
+      password: ''
+    };
+  },
   methods: {
-    redirectUser(role) {
-      // Redirigir según el rol del usuario
-      if (role === 'admin') {
-        this.$router.push('/admin');
-      } else if (role === 'driver') {
-        this.$router.push('/choferes');
-      } else if (role === 'user') {
-        this.$router.push('/inicio');
+    handleLogin() {
+      console.log('handleLogin ejecutado'); // Mensaje de depuración
+      // Simulación de autenticación básica
+      const users = [
+        { username: 'admin', password: 'admin123', role: 'admin' },
+        { username: 'driver', password: 'driver123', role: 'driver' },
+        { username: 'user', password: 'user123', role: 'user' }
+      ];
+
+      const user = users.find(
+        u => u.username === this.username && u.password === this.password
+      );
+
+      if (user) {
+        // Redirigir según el rol del usuario
+        if (user.role === 'admin') {
+          this.$router.push('/admin');
+        } else if (user.role === 'driver') {
+          this.$router.push('/choferes');
+        } else if (user.role === 'user') {
+          this.$router.push('/inicio');
+        }
       } else {
-        this.$router.push('/login'); // Redirigir al login si no hay rol válido
+        alert('Usuario o contraseña incorrectos');
       }
     }
   }

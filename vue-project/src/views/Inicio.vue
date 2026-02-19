@@ -7,33 +7,29 @@
     <h1 class="title">BIENVENIDO A PORTEX</h1>
 
     <div class="form-wrapper">
-      
-      <div class="input-group">
-        <label for="ciudades" class="input-label">¿Hasta dónde llegamos?</label>
-        <div class="select-wrapper">
-          <select id="ciudades" class="styled-input">
-            <option disabled selected>Selecciona tu ciudad</option>
-            <option value="madrid">Madrid</option>
-            <option value="malaga">Málaga</option>
-            <option value="barcelona">Barcelona</option>
-            <option value="valencia">Valencia</option>
-          </select>
-          </div>
+      <div v-if="portes.length > 0">
+        <h2 class="subtitle">Tus portes activos:</h2>
+        <ul class="portes-list">
+          <li v-for="porte in portes" :key="porte.id" class="porte-item">
+            <p><strong>Destino:</strong> {{ porte.destino }}</p>
+            <p><strong>Fecha:</strong> {{ porte.fecha }}</p>
+            <p><strong>Estado:</strong> {{ porte.estado }}</p>
+          </li>
+        </ul>
+      </div>
+      <div v-else class="no-portes">
+        <img src="/assets/Portex%20Camioneta.jpg" alt="No hay portes" class="no-portes-img" />
+        <p class="no-portes-text">Aún no tienes ningún porte, ¡solicita tu presupuesto!</p>
       </div>
 
       <button class="primary-button" @click="irAPresupuesto">
         CALCULAR UN PRESUPUESTO
       </button>
 
-         <button class="secondary-button" @click="irAChoferes">
-            ACCESO CHOFERES
-         </button>
-
       <div class="contact-section">
         <p>Contáctanos:</p>
         <a href="tel:+34912345678" class="phone-number">+34 912 345 678</a>
       </div>
-
     </div>
 
     <div class="geometric-footer">
@@ -45,25 +41,31 @@
 </template>
 
 <script>
+import { cargarPortes } from "../utilidades/calcularDistancia";
+
 export default {
   name: 'PortexHome',
+  data() {
+    return {
+      portes: [] // Inicialmente vacío, se llenará con los datos de los portes
+    };
+  },
   methods: {
-    irAPresupuesto() {
-      // Asumimos que estás usando Vue Router
-      // Asegúrate de tener configurada la ruta con name: 'Presupuesto'
-      this.$router.push({ name: 'Presupuesto' });
-      
-      // Si no usas nombres en tus rutas, usa el path:
-      // this.$router.push('/presupuesto');
+    async fetchPortes() {
+      try {
+        this.portes = await cargarPortes(); // Obtener los portes desde localStorage
+      } catch (error) {
+        console.error("Error al obtener los portes:", error);
+      }
     },
-    irAChoferes() {
-  this.$router.push({ name: 'Choferes' }); 
-}
-      // Si no usas nombres en tus rutas, usa el path:
-      // this.$router.push('/choferes');
+    irAPresupuesto() {
+      this.$router.push({ name: 'Presupuesto' });
     }
+  },
+  created() {
+    this.fetchPortes(); // Cargar los portes al iniciar la vista
   }
-
+};
 </script>
 
 <style scoped>
