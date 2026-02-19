@@ -1,3 +1,4 @@
+
 <template>
   <div class="login-container">
     <div class="logo-container">
@@ -18,7 +19,7 @@
   <label class="input-label">Contraseña</label>
   <div class="password-wrapper">
     <input :type="mostrarPassword ? 'text' : 'password'" v-model="password" class="styled-input" placeholder="Introduce tu contraseña"/> 
-    <button type="button" class="toggle-password" @click="mostrarPassword = !mostrarPassword"> 👁</button>
+    <button type="button" class="toggle-password" @click="mostrarPassword = !mostrarPassword"> M</button>
   </div>
 </div>
 
@@ -59,8 +60,8 @@ export default {
 
   methods: {
     irAInicio() {
-      // Asumimos que estás usando Vue Router
-      // Asegúrate de tener configurada la ruta con name: 'Inicio'
+      // Asumimos que est谩s usando Vue Router
+      // Aseg煤rate de tener configurada la ruta con name: 'Inicio'
       this.$router.push({ name: 'Inicio' });
       
       // Si no usas nombres en tus rutas, usa el path:
@@ -68,9 +69,36 @@ export default {
     },
     irARegistrarse() {
   this.$router.push({ name: 'Registrarse' }); 
-}
+},
       // Si no usas nombres en tus rutas, usa el path:
       // this.$router.push('/registrarse');
+
+      handleLogin() {
+      console.log('handleLogin ejecutado'); // Mensaje de depuración
+      // Simulación de autenticación básica
+      const users = [
+        { username: 'admin', password: 'admin123', role: 'admin' },
+        { username: 'driver', password: 'driver123', role: 'driver' },
+        { username: 'user', password: 'user123', role: 'user' }
+      ];
+
+      const user = users.find(
+        u => u.username === this.username && u.password === this.password
+      );
+
+      if (user) {
+        // Redirigir según el rol del usuario
+        if (user.role === 'admin') {
+          this.$router.push('/admin');
+        } else if (user.role === 'driver') {
+          this.$router.push('/choferes');
+        } else if (user.role === 'user') {
+          this.$router.push('/inicio');
+        }
+      } else {
+        alert('Usuario o contraseña incorrectos');
+      }
+    }
     }
   }
 
@@ -98,7 +126,7 @@ export default {
   background-color: white;
   padding-top: 40px;
   position: relative;
-  overflow: hidden; /* Para que la decoración de abajo no rompa el scroll */
+  overflow: hidden; /* Para que la decoraci贸n de abajo no rompa el scroll */
 }
 
 .logo-container {
@@ -126,7 +154,7 @@ export default {
   z-index: 10;
   display: flex;
   flex-direction: column;
-  gap: 15px; /* 👈 controla TODO el espacio vertical */
+  gap: 15px; /* 馃憟 controla TODO el espacio vertical */
 }
 
 /* Estilo para inputs y selects */
@@ -156,7 +184,7 @@ export default {
 }
 
 
-/*Contraseña y boton de mostrar/ocultar*/
+/*Contrase帽a y boton de mostrar/ocultar*/
 .password-wrapper {
   position: relative;
 }
@@ -172,7 +200,7 @@ export default {
   font-size: 1rem;
 }
 
-/* Botón Principal */
+/* Bot贸n Principal */
 .primary-button {
   width: 100%;
   padding: 15px;
@@ -196,7 +224,7 @@ export default {
   box-shadow: none;
 }
 
-/* Sección de Contacto */
+/* Secci贸n de Contacto */
 .contact-section {
   text-align: center;
   margin-top: 10px;
@@ -216,8 +244,8 @@ export default {
   margin-top: 5px;
 }
 
-/* --- DECORACIÓN GEOMÉTRICA (FOOTER) --- */
-/* Esto imita los triángulos de la parte inferior de la imagen */
+/* --- DECORACI脫N GEOM脡TRICA (FOOTER) --- */
+/* Esto imita los tri谩ngulos de la parte inferior de la imagen */
 .geometric-footer {
   position: absolute;
   bottom: 0;
@@ -241,7 +269,7 @@ export default {
   z-index: 3;
 }
 
-/* Triángulos negros decorativos laterales */
+/* Tri谩ngulos negros decorativos laterales */
 .triangle-black-left {
   position: absolute;
   bottom: 0;
@@ -276,6 +304,6 @@ export default {
   text-transform: uppercase;
   color: black;
   cursor: pointer;
-  margin-top: 8px; /* Separación del otro botón */
+  margin-top: 8px; /* Separaci贸n del otro bot贸n */
 }
 </style>

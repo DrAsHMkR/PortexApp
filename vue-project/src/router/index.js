@@ -6,7 +6,7 @@ import Presupuesto from "../views/Presupuesto.vue";
 import Calculo from "../views/Calculo.vue";
 import Choferes from "../views/Choferes.vue";
 import Admin from "../views/Admin.vue";
-import Login from "../views/Login.vue";
+import Login from "../views/login.vue";
 
 const routes = [
   {
