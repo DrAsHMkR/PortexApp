@@ -25,7 +25,7 @@ function select(tipo) {
 function toggleCamionCompleto() {
   camionCompleto.value = !camionCompleto.value;
   if (camionCompleto.value) {
-    queEnvia.value = ""; // Limpia el campo si selecciona camión completo
+    queEnvia.value = ""; 
   }
 }
 
@@ -43,8 +43,8 @@ onMounted(() => {
     
     // 1. Configurar Autocompletado para ORIGEN
     const autocompleteOrigen = new google.maps.places.Autocomplete(inputOrigenRef.value, {
-      types: ['geocode'], // Busca direcciones geográficas
-      componentRestrictions: { country: "es" } // Opcional: Restringir a España (cambia "es" por tu país si quieres)
+      types: ['geocode'], 
+      componentRestrictions: { country: "es" } 
     });
 
     // Escuchar cuando el usuario selecciona una dirección

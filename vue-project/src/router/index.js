@@ -4,31 +4,46 @@ import { createRouter, createWebHistory } from "vue-router";
 import Inicio from "../views/Inicio.vue";
 import Presupuesto from "../views/Presupuesto.vue";
 import Calculo from "../views/Calculo.vue";
-import Choferes from "../views/Choferes.vue"; // 👈 Nueva importación
+import Choferes from "../views/Choferes.vue";
+import Admin from "../views/Admin.vue";
+import Login from "../views/Login.vue";
 
 const routes = [
   {
     path: "/",
-    name: "Inicio", // He cambiado 'inicio' a 'Inicio' para coincidir con tu otro código
-    component: Inicio
+    redirect: "/login"
   },
   {
     path: "/presupuesto",
-    name: "Presupuesto", // He cambiado 'presupuesto' a 'Presupuesto'
+    name: "Presupuesto", 
     component: Presupuesto
   },
   {
     path: "/choferes",
-    name: "Choferes", // 👈 Nueva ruta para Choferes
+    name: "Choferes", 
     component: Choferes
   },
   {
     path: "/calculo",
-    name: "Calculo", // He cambiado 'calculo' a 'Calculo'
+    name: "Calculo", 
     component: Calculo,
     props: true
   },
-  // Opcional – redirigir rutas inexistentes al inicio
+  {
+    path: "/admin",
+    name: "Admin",
+    component: Admin
+  },
+  {
+    path: "/login",
+    name: "Login",
+    component: Login
+  },
+  {
+    path: "/inicio",
+    name: "Inicio",
+    component: Inicio
+  },
   {
     path: "/:pathMatch(.*)*",
     redirect: "/"
