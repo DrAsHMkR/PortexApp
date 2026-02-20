@@ -21,3 +21,17 @@ export async function calcularDistancia(origen, destino) {
     );
   });
 }
+
+export async function getPortes() {
+  // Simulación de datos de portes
+  return [
+    { id: 1, destino: "Madrid", fecha: "2026-02-20", estado: "En curso" },
+    { id: 2, destino: "Barcelona", fecha: "2026-02-22", estado: "Pendiente" },
+    { id: 3, destino: "Valencia", fecha: "2026-02-25", estado: "Completado" },
+  ];
+}
+
+export async function cargarPortes() {
+  const data = JSON.parse(localStorage.getItem("portes") || "[]");
+  return data;
+}
