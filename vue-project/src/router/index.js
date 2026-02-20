@@ -6,12 +6,21 @@ import Presupuesto from "../views/Presupuesto.vue";
 import Calculo from "../views/Calculo.vue";
 import Choferes from "../views/Choferes.vue";
 import Admin from "../views/Admin.vue";
-import Login from "../views/login.vue";
+import Login from "../views/Login.vue";
+import Register from "../views/Register.vue";
 
 const routes = [
+
   {
-    path: "/",
-    redirect: "/login"
+    path: "/register",
+    name: "Register",
+    component: Register    
+  },
+  
+  {
+    path: "/login",
+    name: "Login",
+    component: Login
   },
   {
     path: "/presupuesto",
@@ -37,7 +46,7 @@ const routes = [
   {
     path: "/login",
     name: "Login",
-    component: Login
+    component: Login  
   },
   {
     path: "/inicio",

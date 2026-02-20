@@ -21,7 +21,7 @@
   <label class="input-label">Contraseña</label>
   <div class="password-wrapper">
     <input :type="mostrarPassword ? 'text' : 'password'" v-model="password" class="styled-input" placeholder="Introduce tu contraseña"/> 
-    <button type="button" class="toggle-password" @click="mostrarPassword = !mostrarPassword"> M</button>
+    <button type="button" class="toggle-password" @click="mostrarPassword = !mostrarPassword">👁</button>
   </div>
 </div>
 
@@ -70,8 +70,8 @@ export default {
       // this.$router.push('/inicio');
     },
     irARegistrarse() {
-  this.$router.push({ name: 'Registrarse' }); 
-},
+      this.$router.push({ name: 'Register' }); 
+    },
       // Si no usas nombres en tus rutas, usa el path:
       // this.$router.push('/registrarse');
 
