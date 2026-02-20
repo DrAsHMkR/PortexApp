@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from "vue-router";
+import { isAuthenticated, getCurrentUser } from "../utilidades/auth.js";
 
 // Importar las páginas
 import Inicio from "../views/Inicio.vue";
@@ -10,13 +11,11 @@ import Login from "../views/Login.vue";
 import Register from "../views/Register.vue";
 
 const routes = [
-
   {
     path: "/register",
     name: "Register",
     component: Register
   },
-
   {
     path: "/",
     redirect: "/login"
@@ -24,23 +23,27 @@ const routes = [
   {
     path: "/presupuesto",
     name: "Presupuesto", 
-    component: Presupuesto
+    component: Presupuesto,
+    meta: { requiresAuth: true }
   },
   {
     path: "/choferes",
     name: "Choferes", 
-    component: Choferes
+    component: Choferes,
+    meta: { requiresAuth: true, roles: ['driver'] }
   },
   {
     path: "/calculo",
     name: "Calculo", 
     component: Calculo,
-    props: true
+    props: true,
+    meta: { requiresAuth: true }
   },
   {
     path: "/admin",
     name: "Admin",
-    component: Admin
+    component: Admin,
+    meta: { requiresAuth: true, roles: ['admin'] }
   },
   {
     path: "/login",
@@ -50,7 +53,8 @@ const routes = [
   {
     path: "/inicio",
     name: "Inicio",
-    component: Inicio
+    component: Inicio,
+    meta: { requiresAuth: true, roles: ['user'] }
   },
   {
     path: "/:pathMatch(.*)*",
@@ -58,7 +62,50 @@ const routes = [
   }
 ];
 
-export default createRouter({
+const router = createRouter({
   history: createWebHistory(),
   routes,
 });
+
+// Guard de navegación
+router.beforeEach((to, from, next) => {
+  const isAuth = isAuthenticated();
+  const user = getCurrentUser();
+  const requiresAuth = to.meta.requiresAuth;
+  const roles = to.meta.roles;
+
+  // Si necesita autenticación
+  if (requiresAuth) {
+    if (!isAuth) {
+      // No autenticado, ir al login
+      next({ name: 'Login' });
+    } else if (roles && !roles.includes(user.role)) {
+      // Autenticado pero no tiene el rol requerido
+      // Redirigir al dashboard del usuario según su rol
+      const roleRoutes = {
+        'user': 'Inicio',
+        'driver': 'Choferes',
+        'admin': 'Admin'
+      };
+      next({ name: roleRoutes[user.role] });
+    } else {
+      // Autenticado y tiene permisos
+      next();
+    }
+  } else {
+    // No requiere autenticación
+    // Si va al login pero ya está autenticado, redirigir a su dashboard
+    if (to.name === 'Login' && isAuth) {
+      const roleRoutes = {
+        'user': 'Inicio',
+        'driver': 'Choferes',
+        'admin': 'Admin'
+      };
+      next({ name: roleRoutes[user.role] });
+    } else {
+      next();
+    }
+  }
+});
+
+export default router;
