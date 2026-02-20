@@ -1,6 +1,3 @@
-
-
-
 <template>
   <div class="login-container">
     <div class="logo-container">
@@ -10,34 +7,33 @@
     <h1 class="title">Inicio de Sesión</h1>
 
     <div class="form-wrapper">
-      
       <div class="input-group">
         <label class="input-label">Email</label>
-        <input v-model="email" type="email" class="styled-input" placeholder="Introduce tu email"/>
-    </div>
+        <input v-model="email" type="email" class="styled-input" placeholder="Introduce tu email" @keyup.enter="irAInicio" />
+      </div>
 
+      <div class="input-group">
+        <label class="input-label">Contraseña</label>
+        <div class="password-wrapper">
+          <input :type="mostrarPassword ? 'text' : 'password'" v-model="password" class="styled-input" placeholder="Introduce tu contraseña" @keyup.enter="irAInicio" />
+          <button type="button" class="toggle-password" @click="mostrarPassword = !mostrarPassword">👁</button>
+        </div>
+      </div>
 
-    <div class="input-group">
-  <label class="input-label">Contraseña</label>
-  <div class="password-wrapper">
-    <input :type="mostrarPassword ? 'text' : 'password'" v-model="password" class="styled-input" placeholder="Introduce tu contraseña"/> 
-    <button type="button" class="toggle-password" @click="mostrarPassword = !mostrarPassword">👁</button>
-  </div>
-</div>
+      <div v-if="error" class="error-message">{{ error }}</div>
 
       <button class="primary-button" @click="irAInicio">
         Iniciar Sesión
       </button>
 
-         <button class="secondary-button" @click="irARegistrarse">
-            Registrarse
-         </button>
+      <button class="secondary-button" @click="irARegistrarse">
+        Registrarse
+      </button>
 
       <div class="contact-section">
         <p>Contáctanos:</p>
         <a href="tel:+34912345678" class="phone-number">+34 912 345 678</a>
       </div>
-
     </div>
 
     <div class="geometric-footer">
@@ -49,71 +45,61 @@
 </template>
 
 <script>
+import { loginUser } from '../utilidades/auth.js';
+
 export default {
   name: 'PortexHome',
 
-    data() {
-  return {
-    email: '',
-    password: '',
-    mostrarPassword: false
+  data() {
+    return {
+      email: '',
+      password: '',
+      mostrarPassword: false,
+      error: ''
     }
-    },
+  },
 
   methods: {
     irAInicio() {
-      // Asumimos que est谩s usando Vue Router
-      // Aseg煤rate de tener configurada la ruta con name: 'Inicio'
-      this.$router.push({ name: 'Inicio' });
-      
-      // Si no usas nombres en tus rutas, usa el path:
-      // this.$router.push('/inicio');
-    },
-    irARegistrarse() {
-  this.$router.push({ name: 'Register' }); 
-},
-      // Si no usas nombres en tus rutas, usa el path:
-      // this.$router.push('/registrarse');
+      this.error = '';
 
-      handleLogin() {
-      console.log('handleLogin ejecutado'); // Mensaje de depuración
-      // Simulación de autenticación básica
-      const users = [
-        { username: 'admin', password: 'admin123', role: 'admin' },
-        { username: 'driver', password: 'driver123', role: 'driver' },
-        { username: 'user', password: 'user123', role: 'user' }
-      ];
+      if (!this.email.trim()) {
+        this.error = 'Por favor ingresa tu email';
+        return;
+      }
 
-      const user = users.find(
-        u => u.username === this.username && u.password === this.password
-      );
+      if (!this.password.trim()) {
+        this.error = 'Por favor ingresa tu contraseña';
+        return;
+      }
 
-      if (user) {
-        // Redirigir según el rol del usuario
-        if (user.role === 'admin') {
-          this.$router.push('/admin');
-        } else if (user.role === 'driver') {
-          this.$router.push('/choferes');
-        } else if (user.role === 'user') {
-          this.$router.push('/inicio');
+      const currentUser = loginUser(this.email, this.password);
+
+      if (currentUser) {
+        if (currentUser.role === 'admin') {
+          this.$router.push({ name: 'Admin' });
+        } else if (currentUser.role === 'driver') {
+          this.$router.push({ name: 'Choferes' });
+        } else if (currentUser.role === 'user') {
+          this.$router.push({ name: 'Inicio' });
         }
       } else {
-        alert('Usuario o contraseña incorrectos');
+        this.error = 'Email o contraseña incorrectos';
       }
-    }
+    },
+
+    irARegistrarse() {
+      this.$router.push({ name: 'Register' });
     }
   }
-
-
+}
 </script>
 
 <style scoped>
-/* Importamos una fuente similar a la de la imagen (Montserrat o similar sans-serif) */
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;800&display=swap');
 
-/* Variables de color basadas en tu imagen */
 :root {
-  --portex-green: #7EDB76; /* Verde lima aproximado */
+  --portex-green: #7EDB76;
   --portex-black: #000000;
   --portex-white: #ffffff;
 }
@@ -123,12 +109,12 @@ export default {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start; /* Empieza arriba */
+  justify-content: flex-start;
   min-height: 100vh;
   background-color: white;
   padding-top: 40px;
   position: relative;
-  overflow: hidden; /* Para que la decoraci贸n de abajo no rompa el scroll */
+  overflow: hidden;
 }
 
 .logo-container {
@@ -141,7 +127,7 @@ export default {
 }
 
 .title {
-  font-weight: 800; /* Extra bold */
+  font-weight: 800;
   text-transform: uppercase;
   font-size: 1.2rem;
   letter-spacing: 2px;
@@ -156,10 +142,9 @@ export default {
   z-index: 10;
   display: flex;
   flex-direction: column;
-  gap: 15px; /* 馃憟 controla TODO el espacio vertical */
+  gap: 15px;
 }
 
-/* Estilo para inputs y selects */
 .input-group {
   margin-bottom: 20px;
 }
@@ -182,11 +167,9 @@ export default {
   background-color: white;
   outline: none;
   text-align: center;
-  box-sizing: border-box; /* ESTO ES CLAVE */
+  box-sizing: border-box;
 }
 
-
-/*Contrase帽a y boton de mostrar/ocultar*/
 .password-wrapper {
   position: relative;
 }
@@ -202,11 +185,20 @@ export default {
   font-size: 1rem;
 }
 
-/* Bot贸n Principal */
+.error-message {
+  background-color: #ff6b6b;
+  color: white;
+  padding: 10px 15px;
+  border-radius: 5px;
+  margin-bottom: 15px;
+  text-align: center;
+  font-weight: 600;
+}
+
 .primary-button {
   width: 100%;
   padding: 15px;
-  background-color: #7EDB76; /* El color verde de la imagen */
+  background-color: #7EDB76;
   border: 2px solid black;
   border-radius: 30px;
   font-family: 'Montserrat', sans-serif;
@@ -215,7 +207,7 @@ export default {
   text-transform: uppercase;
   color: black;
   cursor: pointer;
-  box-shadow: 0 4px 0 rgba(0,0,0,0.1); /* Sutil sombra */
+  box-shadow: 0 4px 0 rgba(0,0,0,0.1);
   transition: transform 0.1s ease;
   margin-bottom: 10px;
   margin-top: 25px;
@@ -226,7 +218,6 @@ export default {
   box-shadow: none;
 }
 
-/* Secci贸n de Contacto */
 .contact-section {
   text-align: center;
   margin-top: 10px;
@@ -246,16 +237,14 @@ export default {
   margin-top: 5px;
 }
 
-/* --- DECORACI脫N GEOM脡TRICA (FOOTER) --- */
-/* Esto imita los tri谩ngulos de la parte inferior de la imagen */
 .geometric-footer {
   position: absolute;
   bottom: 0;
   left: 0;
   width: 100%;
-  height: 35vh; /* Ocupa el 35% inferior */
+  height: 35vh;
   z-index: 1;
-  pointer-events: none; /* Para que no interfiera con clicks si hay algo */
+  pointer-events: none;
 }
 
 .triangle-green-center {
@@ -271,7 +260,6 @@ export default {
   z-index: 3;
 }
 
-/* Tri谩ngulos negros decorativos laterales */
 .triangle-black-left {
   position: absolute;
   bottom: 0;
@@ -297,7 +285,7 @@ export default {
 .secondary-button {
   width: 100%;
   padding: 15px;
-  background-color: white; /* Fondo blanco */
+  background-color: white;
   border: 2px solid black;
   border-radius: 30px;
   font-family: 'Montserrat', sans-serif;
@@ -306,6 +294,6 @@ export default {
   text-transform: uppercase;
   color: black;
   cursor: pointer;
-  margin-top: 8px; /* Separaci贸n del otro bot贸n */
+  margin-top: 8px;
 }
 </style>
