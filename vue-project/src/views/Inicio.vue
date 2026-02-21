@@ -19,7 +19,6 @@
       </div>
       <div v-else class="no-portes">
         <img src="/assets/Portex%20Camioneta.jpg" alt="No hay portes" class="no-portes-img" />
-        <p class="no-portes-text">Aún no tienes ningún porte, ¡solicita tu presupuesto!</p>
       </div>
 
       <button class="primary-button" @click="irAPresupuesto">

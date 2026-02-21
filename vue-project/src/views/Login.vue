@@ -9,21 +9,19 @@
     <div class="form-wrapper">
       <div class="input-group">
         <label class="input-label">Email</label>
-        <input v-model="email" type="email" class="styled-input" placeholder="Introduce tu email" @keyup.enter="irAInicio" />
+        <input v-model="email" type="email" class="styled-input" placeholder="Introduce tu email" @keyup.enter="iniciarSesion" />
       </div>
 
       <div class="input-group">
         <label class="input-label">Contraseña</label>
         <div class="password-wrapper">
-          <input :type="mostrarPassword ? 'text' : 'password'" v-model="password" class="styled-input" placeholder="Introduce tu contraseña" @keyup.enter="irAInicio" />
+          <input :type="mostrarPassword ? 'text' : 'password'" v-model="password" class="styled-input" placeholder="Introduce tu contraseña" @keyup.enter="iniciarSesion" />
           <button type="button" class="toggle-password" @click="mostrarPassword = !mostrarPassword">👁</button>
         </div>
       </div>
 
-      <div v-if="error" class="error-message">{{ error }}</div>
-
-      <button class="primary-button" @click="irAInicio">
-        Iniciar Sesión
+      <button class="primary-button" :disabled="cargando" @click="iniciarSesion">
+        {{ cargando ? 'Ingresando...' : 'Iniciar Sesión' }}
       </button>
 
       <button class="secondary-button" @click="irARegistrarse">
@@ -44,54 +42,60 @@
   </div>
 </template>
 
-<script>
-import { loginUser } from '../utilidades/auth.js';
+<script setup>
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { loginUser } from '../utilidades/auth.js'
+import { useToast } from '../composables/useToast.js'
+import { RouteName, RoleDefaultRoute } from '../utilidades/constantes.js'
 
-export default {
-  name: 'PortexHome',
+const router = useRouter()
+const { error: toastError, exito: toastExito } = useToast()
 
-  data() {
-    return {
-      email: '',
-      password: '',
-      mostrarPassword: false,
-      error: ''
-    }
-  },
+const email = ref('')
+const password = ref('')
+const mostrarPassword = ref(false)
+const cargando = ref(false)
 
-  methods: {
-    irAInicio() {
-      this.error = '';
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-      if (!this.email.trim()) {
-        this.error = 'Por favor ingresa tu email';
-        return;
-      }
+async function iniciarSesion() {
+  const emailVal = email.value.trim()
+  const passVal = password.value.trim()
 
-      if (!this.password.trim()) {
-        this.error = 'Por favor ingresa tu contraseña';
-        return;
-      }
+  const validaciones = [
+    { falla: !emailVal && !passVal,          mensaje: 'Completá tu email y contraseña para continuar.' },
+    { falla: !emailVal,                       mensaje: 'Ingresá tu email para continuar.' },
+    { falla: !EMAIL_REGEX.test(emailVal),     mensaje: 'El formato del email no es válido.' },
+    { falla: !passVal,                        mensaje: 'Ingresá tu contraseña para continuar.' },
+    { falla: passVal.length < 6,             mensaje: 'La contraseña debe tener al menos 6 caracteres.' },
+  ]
 
-      const currentUser = loginUser(this.email, this.password);
-
-      if (currentUser) {
-        if (currentUser.role === 'admin') {
-          this.$router.push({ name: 'Admin' });
-        } else if (currentUser.role === 'driver') {
-          this.$router.push({ name: 'Choferes' });
-        } else if (currentUser.role === 'user') {
-          this.$router.push({ name: 'Inicio' });
-        }
-      } else {
-        this.error = 'Email o contraseña incorrectos';
-      }
-    },
-
-    irARegistrarse() {
-      this.$router.push({ name: 'Register' });
-    }
+  const error = validaciones.find(v => v.falla)
+  if (error) {
+    toastError(error.mensaje)
+    return
   }
+
+  cargando.value = true
+  try {
+    const user = await loginUser(emailVal, password.value)
+    if (!user) {
+      toastError('El email o la contraseña son incorrectos.')
+      return
+    }
+    toastExito(`¡Bienvenido, ${user.name}!`)
+    const destino = RoleDefaultRoute[user.role] || RouteName.LOGIN
+    setTimeout(() => router.push({ name: destino }), 800)
+  } catch {
+    toastError('Error de conexión. Intentá de nuevo.')
+  } finally {
+    cargando.value = false
+  }
+}
+
+function irARegistrarse() {
+  router.push({ name: RouteName.REGISTER })
 }
 </script>
 
@@ -109,10 +113,9 @@ export default {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
-  min-height: 100vh;
+  justify-content: center;
+  height: 100vh;
   background-color: white;
-  padding-top: 40px;
   position: relative;
   overflow: hidden;
 }
@@ -183,16 +186,6 @@ export default {
   border: none;
   cursor: pointer;
   font-size: 1rem;
-}
-
-.error-message {
-  background-color: #ff6b6b;
-  color: white;
-  padding: 10px 15px;
-  border-radius: 5px;
-  margin-bottom: 15px;
-  text-align: center;
-  font-weight: 600;
 }
 
 .primary-button {
