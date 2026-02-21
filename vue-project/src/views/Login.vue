@@ -21,6 +21,13 @@
       </div>
 
       <div v-if="error" class="error-message">{{ error }}</div>
+    <div class="input-group">
+  <label class="input-label">Contraseña</label>
+  <div class="password-wrapper">
+    <input :type="mostrarPassword ? 'text' : 'password'" v-model="password" class="styled-input" placeholder="Introduce tu contraseña"/> 
+    <button type="button" class="toggle-password" @click="mostrarPassword = !mostrarPassword">👁</button>
+  </div>
+</div>
 
       <button class="primary-button" @click="irAInicio">
         Iniciar Sesión
@@ -60,7 +67,7 @@ export default {
   },
 
   methods: {
-    irAInicio() {
+    login() {
       this.error = '';
 
       if (!this.email.trim()) {
