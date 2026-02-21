@@ -92,12 +92,20 @@
         </div>
       </div>
     </section>
+
+    <!-- Botón de Cerrar Sesión -->
+    <section class="card logout-section">
+      <button class="btn-logout" @click="cerrarSesion">
+        🚪 Cerrar Sesión
+      </button>
+    </section>
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted, computed } from 'vue'
 import { cargarPortes as cargarPortesFromStorage } from '../utilidades/calcularDistancia'
+import { logout } from '../utilidades/auth'
 // import { supabase } from '@/lib/supabase' // Descomentar cuando se integre Supabase
 
 // datos de ejemplo (después los conectás a Supabase)
@@ -187,6 +195,12 @@ onMounted(async () => {
   const data = await cargarPortesFromStorage()
   activeTrips.value = data
 })
+
+// Función para cerrar sesión
+const cerrarSesion = () => {
+  logout()
+  window.location.href = '/login'
+}
 </script>
 
 <style scoped>
@@ -477,5 +491,34 @@ h2 {
 .status-badge.cancelled {
   background: #f44336;
   color: white;
+}
+
+.logout-section {
+  text-align: center;
+  margin-top: 30px;
+}
+
+.btn-logout {
+  padding: 12px 30px;
+  background-color: #f44336;
+  border: 2px solid #333;
+  border-radius: 8px;
+  font-family: Arial, sans-serif;
+  font-weight: bold;
+  font-size: 1rem;
+  color: white;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.btn-logout:hover {
+  background-color: #d32f2f;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+}
+
+.btn-logout:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 }
 </style>
