@@ -11,9 +11,9 @@
         <h2 class="subtitle">Tus portes activos:</h2>
         <ul class="portes-list">
           <li v-for="porte in portes" :key="porte.id" class="porte-item">
-            <p><strong>Destino:</strong> {{ porte.destino }}</p>
-            <p><strong>Fecha:</strong> {{ porte.fecha }}</p>
-            <p><strong>Estado:</strong> {{ porte.estado }}</p>
+            <p><strong>Destino:</strong> {{ porte.destination_address || 'N/A' }}</p>
+            <p><strong>Fecha:</strong> {{ new Date(porte.created_at).toLocaleDateString() }}</p>
+            <p><strong>Estado:</strong> {{ porte.status }}</p>
           </li>
         </ul>
       </div>

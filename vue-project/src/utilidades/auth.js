@@ -1,59 +1,45 @@
-// Base de datos de usuarios
-const users = [
-  {
-    email: 'user@portex.com',
-    password: 'user123',
-    role: 'user',
-    name: 'Usuario'
-  },
-  {
-    email: 'driver@portex.com',
-    password: 'driver123',
-    role: 'driver',
-    name: 'Chofer'
-  },
-  {
-    email: 'admin@portex.com',
-    password: 'admin123',
-    role: 'admin',
-    name: 'Administrador'
-  }
-];
+import { supabase } from '../supabase'
 
-// Validar credenciales y retornar usuario
-export function loginUser(email, password) {
-  const user = users.find(u => u.email === email && u.password === password);
-  if (user) {
-    // Guardar usuario en localStorage
-    const userData = { email: user.email, role: user.role, name: user.name };
-    localStorage.setItem('currentUser', JSON.stringify(userData));
-    return userData;
-  }
-  return null;
+export async function loginUser(email, password) {
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+  if (error || !data.user) return null
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('name, role')
+    .eq('id', data.user.id)
+    .single()
+
+  return profile ? { email: data.user.email, id: data.user.id, ...profile } : null
 }
 
-// Obtener usuario actual
-export function getCurrentUser() {
-  const userStr = localStorage.getItem('currentUser');
-  return userStr ? JSON.parse(userStr) : null;
+export async function getCurrentUser() {
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return null
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('name, role')
+    .eq('id', user.id)
+    .single()
+
+  return profile ? { email: user.email, id: user.id, ...profile } : null
 }
 
-// Cerrar sesión
-export function logout() {
-  localStorage.removeItem('currentUser');
+export async function logout() {
+  await supabase.auth.signOut()
 }
 
-// Verificar si hay sesión activa
-export function isAuthenticated() {
-  return getCurrentUser() !== null;
+export async function isAuthenticated() {
+  const { data: { user } } = await supabase.auth.getUser()
+  return !!user
 }
 
-// Obtener ruta según el rol
 export function getRouteByRole(role) {
   const roleRoutes = {
     'user': '/inicio',
     'driver': '/choferes',
     'admin': '/admin'
-  };
-  return roleRoutes[role] || '/login';
+  }
+  return roleRoutes[role] || '/login'
 }

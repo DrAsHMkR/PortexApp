@@ -1,13 +1,18 @@
 <script setup>
 import { useRoute, useRouter } from "vue-router";
 import { ref, onMounted } from "vue";
+import { supabase } from "../supabase";
+import { TripStatus } from "../utilidades/constantes";
 
 const route = useRoute();
 const router = useRouter();
 
-// 🔹 Datos desde Home
+// presupuesto
 const kmTrayecto = parseFloat(route.query.km) || 0;
-const tipoVehiculo = route.query.tipo || "M"; // M por defecto
+const tipoVehiculo = route.query.tipo || "M";
+const origenAddress = route.query.origen || "";
+const destinoAddress = route.query.destino || "";
+const contenido = route.query.queEnvia || "";
 
 // 🔹 Simulación KM desde el camión al origen (editable)
 const kmCamionAOrigen = ref(12); 
@@ -44,32 +49,32 @@ onMounted(() => {
   }, 7000);
 });
 
-// --- Guardar porte ---
-function aceptarPorte() {
-  alert("¡Su porte está en camino! 🚚");
+async function aceptarPorte() {
+  const { data: { user } } = await supabase.auth.getUser();
 
-  // Crear el porte
-  const nuevoPorte = {
-    id: Date.now(),
-    kmCamionAOrigen: kmCamionAOrigen.value,
-    kmTrayecto,
-    kmTotal: kmTotal.value,
-    precio: precio.value,
-    tipo: tipoVehiculo,
-    estado: "pendiente",
-    fecha: new Date().toISOString()
-  };
+  const { error } = await supabase.from('trips').insert({
+    client_id: user?.id || null,
+    origin_lat: null,
+    origin_lng: null,
+    destination_lat: null,
+    destination_lng: null,
+    status: TripStatus.PENDING,
+    origin_address: origenAddress,
+    destination_address: destinoAddress,
+    price: parseFloat(precio.value),
+    vehicle_type: tipoVehiculo,
+    km_total: parseFloat(kmTotal.value),
+    km_trayecto: kmTrayecto,
+    km_camion_to_origin: kmCamionAOrigen.value,
+    content: contenido,
+  });
 
-  // Obtener lista existente o crear una
-  const portesGuardados = JSON.parse(localStorage.getItem("portes") || "[]");
+  if (error) {
+    alert('Error al guardar el porte: ' + error.message);
+    return;
+  }
 
-  // Agregar el nuevo
-  portesGuardados.push(nuevoPorte);
-
-  // Guardar
-  localStorage.setItem("portes", JSON.stringify(portesGuardados));
-
-  // Redirigir al inicio
+  alert("¡tu porte está en camino!");
   router.push({ name: "Inicio" });
 }
 

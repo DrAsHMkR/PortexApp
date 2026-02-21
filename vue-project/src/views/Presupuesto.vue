@@ -102,6 +102,9 @@ function calcularPresupuesto() {
           query: {
             km,
             tipo: selected.value,
+            origen: origen.value,
+            destino: destino.value,
+            queEnvia: camionCompleto.value ? "Camión completo" : queEnvia.value,
           },
         });
       } else {

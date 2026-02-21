@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted } from "vue";
-import { cargarPortes as cargarPortesFromStorage } from "../utilidades/calcularDistancia";
+import { supabase } from "../supabase";
 import { getCurrentUser, logout } from "../utilidades/auth";
 
 const portes = ref([]);
@@ -10,17 +10,29 @@ const mapContainer = ref(null);
 let map = null;
 let marcadorActual = null;
 
-onMounted(() => {
-  // Obtener los portes guardados al cargar
+onMounted(async () => {
   cargarPortes();
-  // Obtener datos del usuario actual
-  usuario.value = getCurrentUser();
+  usuario.value = await getCurrentUser();
 });
 
-// Función para cargar los portes desde localStorage
+// carga los trips asignados al chofer autenticado
 async function cargarPortes() {
-    const data = await cargarPortesFromStorage();
-    portes.value = data;
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return;
+
+  // esto lo pueden tomar como ejemplo de una consulta para supabase
+  const { data, error } = await supabase
+    .from('trips')
+    .select('*, profiles!client_id(name)')
+    .eq('driver_id', user.id)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    console.error('Error al cargar portes:', error);
+    return;
+  }
+
+  portes.value = data || [];
 }
 
 // Función para cambiar de pestaña
@@ -34,16 +46,20 @@ function seleccionarPorte(porte) {
 }
 
 // Función para eliminar un porte
-function eliminarPorte(idPorte) {
-  const listaActualizada = portes.value.filter(porte => porte.id !== idPorte);
-  portes.value = listaActualizada;
-  localStorage.setItem("portes", JSON.stringify(listaActualizada));
-  
-  if (porteSeleccionado.value?.id === idPorte) {
-    porteSeleccionado.value = portes.value.length > 0 ? portes.value[0] : null;
+// esto seria ejemplo de una baja en supabase
+async function eliminarPorte(idPorte) {
+  const { error } = await supabase
+    .from('trips')
+    .delete()
+    .eq('id', idPorte);
+
+  if (error) {
+    alert('Error al eliminar el porte: ' + error.message);
+    return;
   }
-  
-  alert(`Porte #${idPorte} eliminado correctamente.`);
+
+  portes.value = portes.value.filter(p => p.id !== idPorte);
+  alert(`Porte eliminado correctamente.`);
 }
 
 // Función para formatear la distancia
@@ -56,9 +72,8 @@ function formatearDistancia(km) {
 }
 
 // Función para cerrar sesión
-function cerrarSesion() {
-  logout();
-  // Redirigir al login
+async function cerrarSesion() {
+  await logout();
   window.location.href = '/login';
 }
 
@@ -153,17 +168,17 @@ function mostrarMapa(latitud, longitud) {
             class="porte-card"
           >
             <div class="card-header">
-              <h3>Porte #{{ porte.id }} ({{ porte.tipo }})</h3>
-              <span :class="['estado-tag', porte.estado]">{{ porte.estado.toUpperCase() }}</span>
+              <h3>Porte ({{ porte.vehicle_type }})</h3>
+              <span :class="['estado-tag', porte.status]">{{ porte.status.toUpperCase() }}</span>
             </div>
             
             <div class="card-body">
-              <p><strong>Origen:</strong> {{ porte.origen }}</p>
-              <p><strong>Destino:</strong> {{ porte.destino }}</p>
-              <p><strong>Distancia Total:</strong> {{ formatearDistancia(porte.kmTotal) }}</p>
-              <p class="precio"><strong>Precio:</strong> <span class="precio-valor">${{ porte.precio }}</span></p>
-              <p><strong>Fecha Solicitud:</strong> {{ new Date(porte.fecha).toLocaleDateString() }}</p>
-              <p><strong>Cliente:</strong> {{ porte.pasajero_nombre || 'N/A' }}</p>
+              <p><strong>Origen:</strong> {{ porte.origin_address || 'N/A' }}</p>
+              <p><strong>Destino:</strong> {{ porte.destination_address || 'N/A' }}</p>
+              <p><strong>Distancia Total:</strong> {{ formatearDistancia(porte.km_total) }}</p>
+              <p class="precio"><strong>Precio:</strong> <span class="precio-valor">€{{ porte.price }}</span></p>
+              <p><strong>Fecha Solicitud:</strong> {{ new Date(porte.created_at).toLocaleDateString() }}</p>
+              <p><strong>Cliente:</strong> {{ porte.profiles?.name || 'N/A' }}</p>
             </div>
             
             <button 
