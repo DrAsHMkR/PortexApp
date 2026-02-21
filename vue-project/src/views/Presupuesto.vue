@@ -2,6 +2,7 @@
 // 1. IMPORTACIONES SIEMPRE ARRIBA DEL TODO
 import { ref, onMounted, computed } from "vue";
 import { useRouter } from "vue-router";
+import { RouteName } from "../utilidades/constantes.js";
 
 const router = useRouter();
 
@@ -102,6 +103,9 @@ function calcularPresupuesto() {
           query: {
             km,
             tipo: selected.value,
+            origen: origen.value,
+            destino: destino.value,
+            queEnvia: camionCompleto.value ? "Camión completo" : queEnvia.value,
           },
         });
       } else {
@@ -113,389 +117,303 @@ function calcularPresupuesto() {
 </script>
 
 <template>
-  
-    <img class="logo" src="/assets/Portexlogo.JPG" alt="Portex logo" />
-    <h1 class="Titulo">Calcula tu presupuesto</h1>
+  <div class="presupuesto-page">
 
-    <div class="container">
-      <div class="cocheP" @click="select('P')" data-size="P">
-        <img src="/assets/PortexCoche.png" alt="">
-        <h3 class="descripcion">Pequeño</h3>
+    <div class="header">
+      <button class="btn-volver" @click="router.push({ name: RouteName.INICIO })">
+        ← Volver
+      </button>
+      <img class="logo" src="/assets/Portexlogo.JPG" alt="Portex logo" />
+      <div class="header-spacer"></div>
+    </div>
+
+    <h1 class="titulo">Calcula tu presupuesto</h1>
+
+    <div class="vehiculos-container">
+      <div class="vehiculo" @click="select('P')">
+        <img src="/assets/PortexCoche.png" alt="Pequeño" />
+        <span class="vehiculo-label">Pequeño</span>
       </div>
-
-      <div class="cocheM" @click="select('M')" data-size="M">
-        <img src="/assets/PortexCoche.png" alt="">
-        <h3 class="descripcion">Mediano</h3>
+      <div class="vehiculo" @click="select('M')">
+        <img src="/assets/PortexCoche.png" alt="Mediano" />
+        <span class="vehiculo-label">Mediano</span>
       </div>
-
-      <div class="cocheG" @click="select('G')" data-size="G">
-        <img src="/assets/PortexCoche.png" alt="">
-        <h3 class="descripcion">Grande</h3>
+      <div class="vehiculo" @click="select('G')">
+        <img src="/assets/PortexCoche.png" alt="Grande" />
+        <span class="vehiculo-label">Grande</span>
       </div>
-
-      <!-- MARCO VERDE ANIMADO -->
       <div class="selector" :class="'pos-' + selected"></div>
     </div>
 
+    <div class="form-wrapper">
 
-<div class="zonaEnvio">
-  <div>
-    <label class="labelOrigen">Origen</label>
-    <input 
-      ref="inputOrigenRef" 
-      v-model="origen" 
-      type="text" 
-      placeholder="Indica el origen" 
-    />
+      <div class="campo">
+        <label class="campo-label">Origen</label>
+        <input
+          ref="inputOrigenRef"
+          v-model="origen"
+          type="text"
+          class="campo-input"
+          placeholder="Indica el origen"
+        />
+      </div>
+
+      <div class="campo">
+        <label class="campo-label">Destino</label>
+        <input
+          ref="inputDestinoRef"
+          v-model="destino"
+          type="text"
+          class="campo-input"
+          placeholder="Indica el destino"
+        />
+      </div>
+
+      <div class="campo">
+        <label class="campo-label">¿Qué vas a enviar?</label>
+        <input
+          type="text"
+          v-model="queEnvia"
+          :disabled="camionCompleto"
+          class="campo-input"
+          :class="{ deshabilitado: camionCompleto }"
+          placeholder="Indica el contenido"
+        />
+        <button
+          class="btn-camion-completo"
+          :class="{ activo: camionCompleto }"
+          @click="toggleCamionCompleto"
+        >
+          {{ camionCompleto ? '✓ Camión completo' : 'Camión completo' }}
+        </button>
+      </div>
+
+      <button
+        class="btn-calcular"
+        @click="calcularPresupuesto"
+        :disabled="!puedeCalcular"
+      >
+        {{ cargando ? 'Calculando...' : 'Calcular Presupuesto' }}
+      </button>
+
+    </div>
   </div>
-
-  <div>
-    <label class="labelDestino">Destino</label>
-    <input 
-      ref="inputDestinoRef" 
-      v-model="destino" 
-      type="text" 
-      placeholder="Indica el destino" 
-    />
-  </div>
-</div>
-<div class="porte">
-  <h2 class="quePorta">¿Qué vas a enviar?</h2>
-
-  <input
-    type="text"
-    v-model="queEnvia"
-    :disabled="camionCompleto"
-    placeholder="Indica el contenido"
-  />
-
-  <button
-    class="camionCompletoBtn"
-    @click="toggleCamionCompleto"
-    :class="{ activo: camionCompleto }"
-  >
-    Camión completo
-  </button>
-</div>
-
-<div class="calcularPresupuestoDiv">
-  <button
-    class="calcularPresupuestoBtn"
-    @click="calcularPresupuesto"
-    :disabled="!puedeCalcular"
-  >
-    Calcular Presupuesto
-  </button>
-</div>
-
-
-<div class="rastreoChofer">
-  <h2 class="tituloRastreo">Rastrea a tu chofer</h2>
-  <div class="mapa">
-    <iframe
-      src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d13131.887897248067!2d-58.3816!3d-34.6037!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMzTCsDM2JzEzLjMiUyA1OMKwMjInNTQuMSJX!5e0!3m2!1ses!2sar!4v1234567890"
-      width="100%"
-      height="180"
-      style="border:0; border-radius:12px;"
-      loading="lazy"
-      referrerpolicy="no-referrer-when-downgrade">
-    </iframe>
-  </div>
-</div>
-
-
 </template>
 
 
 <style scoped>
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap');
 
-/* ------- RESET GENERAL ------- */
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-  font-family: "Inter", Arial, sans-serif;
+.presupuesto-page {
+  min-height: 100vh;
+  background: #fff;
+  font-family: 'Montserrat', sans-serif;
+  padding-bottom: 48px;
 }
 
-body {
-  background: #ffffff;
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
 }
 
-/* ------- LOGO ------- */
+.header-spacer {
+  width: 90px;
+}
+
 .logo {
-  display: block;
-  width: 160px;
-  margin: 25px auto 15px auto;
+  width: 120px;
+  height: auto;
 }
 
-/* ------- TÍTULO ------- */
-.Titulo {
+.btn-volver {
+  background: none;
+  border: 2px solid #000;
+  border-radius: 30px;
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 700;
+  font-size: 0.85rem;
+  padding: 8px 18px;
+  cursor: pointer;
+  color: #000;
+  transition: background-color 0.2s;
+  white-space: nowrap;
+}
+
+.btn-volver:hover {
+  background-color: #f2f2f2;
+}
+
+.titulo {
   text-align: center;
-  font-size: 28px;
+  font-size: 1.4rem;
   font-weight: 800;
-  letter-spacing: 3px;
-  margin-bottom: 25px;
+  letter-spacing: 2px;
+  margin: 0 0 20px 0;
+  text-transform: uppercase;
 }
 
-/* ------- CONTENEDOR VEHÍCULOS ------- */
-.container {
+.vehiculos-container {
   position: relative;
   display: flex;
   justify-content: space-around;
   align-items: center;
-  background: #e6e6e6;
-  padding: 20px 10px;
-  border-radius: 20px;
+  background: #efefef;
+  border: 2px solid #000;
+  border-radius: 22px;
+  padding: 16px 10px;
   width: 90%;
-  margin: 0 auto 25px auto;
+  max-width: 480px;
+  margin: 0 auto 28px auto;
+  box-shadow: 4px 4px 0 #000;
 }
 
-/* Caja con vehículos */
-.container > div {
+.vehiculo {
   z-index: 10;
-  text-align: center;
-  padding: 10px;
-  border-radius: 18px;
-  transition: 0.2s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 16px;
   cursor: pointer;
+  transition: 0.2s;
 }
 
-.container img {
-  width: 90px;
+.vehiculo img {
+  width: 72px;
+  height: auto;
 }
 
-/* ------- ANIMACIÓN DEL MARCO VERDE ------- */
+.vehiculo-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #000;
+}
+
 .selector {
   position: absolute;
-  top: 10px;
+  top: 8px;
   left: 0;
   width: calc(100% / 3);
-  height: calc(100% - 20px);
-  border: 4px solid #7ddf79;
-  border-radius: 20px;
+  height: calc(100% - 16px);
+  border: 3px solid #7EDB76;
+  border-radius: 18px;
   pointer-events: none;
-  transition: transform 0.35s ease;
+  transition: transform 0.3s ease;
 }
 
-/* POSICIONES PERFECTAS */
-.pos-P {
-  transform: translateX(0%);
-}
+.pos-P { transform: translateX(0%); }
+.pos-M { transform: translateX(100%); }
+.pos-G { transform: translateX(200%); }
 
-.pos-M {
-  transform: translateX(100%);
-}
-
-.pos-G {
-  transform: translateX(200%);
-}
-
-
-/* ------- DESCRIPCIÓN ------- */
-.descripcion {
-  margin-top: 5px;
-  font-weight: 600;
-}
-
-/* ------- RESPONSIVE ------- */
-@media (max-width: 480px) {
-  .Titulo {
-    font-size: 22px;
-  }
-
-  .container img {
-    width: 70px;
-  }
-
-  .selector {
-    border-width: 3px;
-  }
-}
-
-/* ------- ZONA ORIGEN / DESTINO ------- */
-.zonaEnvio {
+/* ---- FORMULARIO ---- */
+.form-wrapper {
   width: 90%;
-  margin: auto;
-}
-
-.ubicacionOrigen,
-.ubicacionDestino {
-  background: #ffffff;
-  border: 3px solid #000;
-  padding: 15px;
-  border-radius: 12px;
-  margin-bottom: 15px;
-  font-size: 20px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.ubicacionOrigen::before {
-  content: "📍";
-  font-size: 26px;
-}
-
-.ubicacionDestino::before {
-  content: "⚪";
-  font-size: 26px;
-}
-
-/* ------- BOTÓN ------- */
-.calcularPresupuestoDiv {
-  width: 90%;
-  margin: 15px auto;
-}
-
-.calcularPresupuesto {
-  width: 100%;
-  border: none;
-  background: #7ddf79;
-  padding: 16px;
-  border-radius: 12px;
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: 2px;
-  cursor: pointer;
-}
-
-/* ------- MÁS RESPONSIVE ------- */
-@media (max-width: 380px) {
-  .calcularPresupuesto {
-    font-size: 16px;
-  }
-}
-.porte {
-  display: flex;
-  flex-direction: column;
-  align-items: center;   /* centra horizontal */
-  justify-content: center;
-  margin-top: 30px;
-  text-align: center;
-}
-
-.porte .quePorta {
-  margin-bottom: 10px;
-}
-
-.porte input {
-  width: 80%;
-  max-width: 350px;
-  padding: 10px 12px;
-  border: 1px solid #ccc;
-  border-radius: 10px;
-  font-size: 1rem;
-}
-
-
-/* CONTENEDOR ORIGEN / DESTINO */
-.zonaEnvio {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  width: 90%;
-  max-width: 500px;
+  max-width: 480px;
   margin: 0 auto;
-  margin-top: 25px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
-/* Labels */
-.labelOrigen,
-.labelDestino {
-  font-size: 16px;
-  font-weight: 600;
-  color: #333;
-  margin-bottom: 6px;
-  display: block;
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
-/* Inputs */
-.zonaEnvio input {
+.campo-label {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #000;
+}
+
+.campo-input {
   width: 100%;
-  padding: 12px 15px;
-  font-size: 15px;
-  border: 2px solid #cfcfcf;
-  border-radius: 10px;
+  padding: 14px 18px;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 0.95rem;
+  border: 2px solid #000;
+  border-radius: 30px;
   outline: none;
-  transition: border 0.2s ease-in-out;
+  background: #fff;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  box-sizing: border-box;
 }
 
-.zonaEnvio input:focus {
-  border-color: #4caf50; /* verde */
+.campo-input:focus {
+  border-color: #7EDB76;
+  box-shadow: 0 0 0 3px rgba(126, 219, 118, 0.25);
 }
 
-/* SECCIÓN ¿QUÉ VAS A ENVIAR? */
-.porte {
-  margin-top: 30px;
-  width: 90%;
-  max-width: 500px;
-  margin-left: auto;
-  margin-right: auto;
-  text-align: center;
+.campo-input.deshabilitado {
+  background: #f2f2f2;
+  color: #999;
+  cursor: not-allowed;
 }
 
-.porte .quePorta {
-  font-size: 20px;
-  margin-bottom: 10px;
-}
-
-.porte input {
-  width: 100%;
-  padding: 12px 15px;
-  font-size: 15px;
-  border: 2px solid #cfcfcf;
-  border-radius: 10px;
-  outline: none;
-  transition: border 0.2s;
-}
-
-.porte input:focus {
-  border-color: #4caf50;
-}
-
-/* BOTÓN CALCULAR */
-.calcularPresupuestoDiv {
-  margin-top: 30px;
-  text-align: center;
-}
-
-.calcularPresupuestoBtn {
-  background-color: #4caf50;
-  color: white;
-  border: none;
-  font-size: 18px;
-  padding: 12px 25px;
-  border-radius: 12px;
+.btn-camion-completo {
+  align-self: flex-start;
+  background: #fff;
+  border: 2px solid #000;
+  border-radius: 30px;
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 700;
+  font-size: 0.85rem;
+  padding: 8px 20px;
   cursor: pointer;
-  transition: background 0.2s ease-in-out;
-  box-shadow: 0px 3px 8px rgba(0,0,0,0.15);
+  transition: background-color 0.2s;
 }
 
-.calcularPresupuestoBtn:hover {
-  background-color: #45a049;
+.btn-camion-completo.activo {
+  background-color: #7EDB76;
 }
 
-.calcularPresupuestoBtn:active {
-  transform: scale(0.97);
+.btn-calcular {
+  width: 100%;
+  padding: 16px;
+  background-color: #7EDB76;
+  border: 2px solid #000;
+  border-radius: 30px;
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 800;
+  font-size: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #000;
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgba(0,0,0,0.5);
+  transition: transform 0.1s ease;
+  margin-top: 8px;
+}
+
+.btn-calcular:active {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+
+.btn-calcular:disabled {
+  background-color: #d4d4d4;
+  border-color: #aaa;
+  color: #888;
+  cursor: not-allowed;
+  box-shadow: none;
 }
 
 @media (max-width: 480px) {
-  .labelOrigen,
-  .labelDestino {
-    font-size: 14px;
+  .titulo {
+    font-size: 1.1rem;
   }
 
-  .zonaEnvio input,
-  .porte input {
-    font-size: 14px;
-    padding: 10px 12px;
+  .vehiculo img {
+    width: 56px;
   }
 
-  .calcularPresupuestoBtn {
-    font-size: 16px;
-    padding: 10px 20px;
+  .campo-input {
+    padding: 12px 16px;
+    font-size: 0.9rem;
   }
 }
-
-
 </style>

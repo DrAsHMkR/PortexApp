@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from "vue-router";
 import { isAuthenticated, getCurrentUser } from "../utilidades/auth.js";
+import { RouteName, UserRole, RoleDefaultRoute } from "../utilidades/constantes.js";
 
 // Importar las páginas
 import Inicio from "../views/Inicio.vue";
@@ -13,46 +14,49 @@ import Register from "../views/Register.vue";
 const routes = [
 
   {
-    path: "/register",
-    name: "Register",
-    component: Register    
+    path: "/",
+    redirect: "/login"
   },
-  
   {
     path: "/login",
-    name: "Login",
+    name: RouteName.LOGIN,
     component: Login
   },
   {
+    path: "/register",
+    name: RouteName.REGISTER,
+    component: Register
+  },
+  {
+    path: "/inicio",
+    name: RouteName.INICIO,
+    component: Inicio,
+    meta: { requiresAuth: true, roles: [UserRole.USER] }
+  },
+  {
     path: "/presupuesto",
-    name: "Presupuesto", 
+    name: RouteName.PRESUPUESTO,
     component: Presupuesto,
     meta: { requiresAuth: true }
   },
   {
-    path: "/choferes",
-    name: "Choferes", 
-    component: Choferes,
-    meta: { requiresAuth: true, roles: ['driver'] }
-  },
-  {
     path: "/calculo",
-    name: "Calculo", 
+    name: RouteName.CALCULO,
     component: Calculo,
     props: true,
     meta: { requiresAuth: true }
   },
   {
-    path: "/admin",
-    name: "Admin",
-    component: Admin,
-    meta: { requiresAuth: true, roles: ['admin'] }
+    path: "/choferes",
+    name: RouteName.CHOFERES,
+    component: Choferes,
+    meta: { requiresAuth: true, roles: [UserRole.DRIVER] }
   },
   {
-    path: "/inicio",
-    name: "Inicio",
-    component: Inicio,
-    meta: { requiresAuth: true, roles: ['user'] }
+    path: "/admin",
+    name: RouteName.ADMIN,
+    component: Admin,
+    meta: { requiresAuth: true, roles: [UserRole.ADMIN] }
   },
   {
     path: "/:pathMatch(.*)*",
@@ -66,40 +70,28 @@ const router = createRouter({
 });
 
 // Guard de navegación
-router.beforeEach((to, from, next) => {
-  const isAuth = isAuthenticated();
-  const user = getCurrentUser();
+router.beforeEach(async (to, from, next) => {
+  const isAuth = await isAuthenticated();
   const requiresAuth = to.meta.requiresAuth;
   const roles = to.meta.roles;
 
-  // Si necesita autenticación
   if (requiresAuth) {
     if (!isAuth) {
-      // No autenticado, ir al login
-      next({ name: 'Login' });
-    } else if (roles && !roles.includes(user.role)) {
-      // Autenticado pero no tiene el rol requerido
-      // Redirigir al dashboard del usuario según su rol
-      const roleRoutes = {
-        'user': 'Inicio',
-        'driver': 'Choferes',
-        'admin': 'Admin'
-      };
-      next({ name: roleRoutes[user.role] });
-    } else {
-      // Autenticado y tiene permisos
-      next();
+      next({ name: RouteName.LOGIN });
+      return;
     }
+    if (roles) {
+      const user = await getCurrentUser();
+      if (!user || !roles.includes(user.role)) {
+        next({ name: RoleDefaultRoute[user?.role] || RouteName.LOGIN });
+        return;
+      }
+    }
+    next();
   } else {
-    // No requiere autenticación
-    // Si va al login pero ya está autenticado, redirigir a su dashboard
-    if (to.name === 'Login' && isAuth) {
-      const roleRoutes = {
-        'user': 'Inicio',
-        'driver': 'Choferes',
-        'admin': 'Admin'
-      };
-      next({ name: roleRoutes[user.role] });
+    if (to.name === RouteName.LOGIN && isAuth) {
+      const user = await getCurrentUser();
+      next({ name: RoleDefaultRoute[user?.role] || RouteName.LOGIN });
     } else {
       next();
     }
