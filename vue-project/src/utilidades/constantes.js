@@ -1,7 +1,8 @@
 export const TripStatus = Object.freeze({
-  PENDING: 'pending',
+  SEARCHING: 'searching',
+  ACCEPTED: 'accepted',
+  IN_PROGRESS: 'in_progress',
   COMPLETED: 'completed',
-  CANCELLED: 'cancelled',
 })
 
 export const VehicleType = Object.freeze({

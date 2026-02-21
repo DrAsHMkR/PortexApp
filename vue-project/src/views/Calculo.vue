@@ -58,7 +58,7 @@ async function aceptarPorte() {
     origin_lng: null,
     destination_lat: null,
     destination_lng: null,
-    status: TripStatus.PENDING,
+    status: TripStatus.SEARCHING,
     origin_address: origenAddress,
     destination_address: destinoAddress,
     price: parseFloat(precio.value),
