@@ -60,7 +60,7 @@ export default {
   },
 
   methods: {
-    irAInicio() {
+    login() {
       this.error = '';
 
       if (!this.email.trim()) {

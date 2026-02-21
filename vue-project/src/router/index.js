@@ -11,14 +11,17 @@ import Login from "../views/Login.vue";
 import Register from "../views/Register.vue";
 
 const routes = [
+
   {
     path: "/register",
     name: "Register",
-    component: Register
+    component: Register    
   },
+  
   {
-    path: "/",
-    redirect: "/login"
+    path: "/login",
+    name: "Login",
+    component: Login
   },
   {
     path: "/presupuesto",
@@ -46,11 +49,6 @@ const routes = [
     meta: { requiresAuth: true, roles: ['admin'] }
   },
   {
-    path: "/login",
-    name: "Login",
-    component: Login
-  },
-  {
     path: "/inicio",
     name: "Inicio",
     component: Inicio,
@@ -58,7 +56,7 @@ const routes = [
   },
   {
     path: "/:pathMatch(.*)*",
-    redirect: "/"
+    redirect: "/login"
   }
 ];
 
