@@ -1,5 +1,6 @@
 <script setup>
 import { ref, onMounted } from "vue";
+import { cargarPortes as cargarPortesFromStorage } from "../utilidades/calcularDistancia";
 
 const portes = ref([]);
 
@@ -9,8 +10,8 @@ onMounted(() => {
 });
 
 // Función para cargar los portes desde localStorage
-function cargarPortes() {
-    const data = JSON.parse(localStorage.getItem("portes") || "[]");
+async function cargarPortes() {
+    const data = await cargarPortesFromStorage();
     portes.value = data;
 }
 
@@ -70,7 +71,7 @@ function eliminarPorte(idPorte) {
 
 /* Variables de color */
 :root {
-  --portex-green: #7EDB76; /* Verde lima */
+  --portex-green: #7EDB76; 
   --portex-black: #000000;
   --portex-white: #ffffff;
   --portex-light-gray: #f2f2f2;
@@ -121,17 +122,17 @@ function eliminarPorte(idPorte) {
   margin-top: 20px;
   display: flex;
   flex-direction: column;
-  gap: 25px; /* Espacio más grande entre tarjetas */
+  gap: 25px; 
 }
 
 /* Estilo de la Tarjeta */
 .porteCard {
-  border: 3px solid var(--portex-black); /* Borde negro grueso */
+  border: 3px solid var(--portex-black); 
   padding: 20px;
-  border-radius: 25px; /* Bordes redondeados Portex */
+  border-radius: 25px; 
   background: var(--portex-light-gray);
   text-align: left;
-  box-shadow: 4px 4px 0px var(--portex-green); /* Sombra estilo gráfico */
+  box-shadow: 4px 4px 0px var(--portex-green); 
 }
 
 .card-header {
@@ -160,7 +161,7 @@ function eliminarPorte(idPorte) {
 .precio .precio-valor {
     font-size: 1.4rem;
     font-weight: 800;
-    color: var(--portex-green); /* Precio resaltado en verde */
+    color: var(--portex-green); 
     margin-left: 5px;
 }
 
@@ -179,7 +180,7 @@ function eliminarPorte(idPorte) {
 .eliminar-btn {
   width: 100%;
   padding: 10px;
-  background-color: #FF6B6B; /* Rojo para eliminar */
+  background-color: #FF6B6B; 
   border: 2px solid var(--portex-black);
   border-radius: 30px;
   font-family: 'Montserrat', sans-serif;
