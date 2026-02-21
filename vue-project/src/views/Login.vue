@@ -22,7 +22,7 @@
 
       <div v-if="error" class="error-message">{{ error }}</div>
 
-      <button class="primary-button" @click="irAInicio">
+      <button class="primary-button" @click="login">
         Iniciar Sesión
       </button>
 
