@@ -1,5 +1,3 @@
-
-
 <template>
   <div class="login-container">
     <div class="logo-container">
