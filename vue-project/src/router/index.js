@@ -49,11 +49,6 @@ const routes = [
     meta: { requiresAuth: true, roles: ['admin'] }
   },
   {
-    path: "/login",
-    name: "Login",
-    component: Login  
-  },
-  {
     path: "/inicio",
     name: "Inicio",
     component: Inicio,
@@ -61,7 +56,7 @@ const routes = [
   },
   {
     path: "/:pathMatch(.*)*",
-    redirect: "/"
+    redirect: "/login"
   }
 ];
 
