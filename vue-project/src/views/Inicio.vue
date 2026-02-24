@@ -133,6 +133,18 @@
       </div>
     </div>
 
+    <!-- Burbuja de contacto flotante -->
+
+    <div class="burbujaDeContacto">
+      <div class="menuContacto" :class="{ open: mostrarContacto}">
+        <a href="tel:+34912345678">📞 Llamar</a>
+        <a href="https://wa.me/34912345678">💬 WhatsApp</a>
+      </div>
+
+      <button class="botonContacto" @click="mostrarContacto = !mostrarContacto">💬</button>
+
+    </div>
+
   </div>
     
 
@@ -153,7 +165,8 @@ export default {
       usuario: null,
       mostrarModalPassword: false,
       nuevaPassword: "",
-      confirmNuevaPassword: ""
+      confirmNuevaPassword: "",
+      mostrarContacto: false
     };
   },
 
@@ -565,5 +578,57 @@ export default {
   transform: translateX(-30px);
 }
 
+/* Burbuja de contacto */
+.burbujaDeContacto {
+  position: fixed;
+  bottom: 90px; /* arriba de la navbar */
+  right: 20px;
+  z-index: 999;
+}
+
+.botonContacto {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: none;
+  background-color: #7EDB76;
+  font-size: 24px;
+  cursor: pointer;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+  transition: transform 0.2s ease;
+}
+
+.botonContacto:hover {
+  transform: scale(1.1);
+}
+
+.menuContacto {
+  position: absolute;
+  bottom: 70px;
+  right: 0;
+  background: white;
+  border-radius: 15px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+  transition: 0.3s ease;
+  box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+}
+
+.menuContacto.open {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.menuContacto a {
+  text-decoration: none;
+  color: black;
+  font-weight: 600;
+}
 
 </style>
