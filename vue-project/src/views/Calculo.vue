@@ -87,7 +87,7 @@ onMounted(async () => {
   // simulación de 7 segundos mostrando "calculando..."
   setTimeout(() => {
     cargando.value = false;
-  }, 7000);
+  }, 5000);
 });
 
 // --- Guardar porte en Supabase ---
