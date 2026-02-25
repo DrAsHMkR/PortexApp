@@ -1,11 +1,11 @@
 <script setup>
 import { useRoute, useRouter } from "vue-router";
 import { ref, onMounted } from "vue";
-
+import { crearPorte } from "../utilidades/supabase";
+import { getCurrentUser } from "../utilidades/auth";
 
 const route = useRoute();
 const router = useRouter();
-
 
 const origen = route.query.origen || "";
 const destino = route.query.destino || "";
@@ -16,7 +16,6 @@ const tipoVehiculo = route.query.tipo || "M"; // M por defecto
 
 // 🔹 Simulación KM desde el camión al origen (editable)
 const kmCamionAOrigen = ref(12); 
-// 🚨 Cambialo con el radar cuando lo tengas: ej. kmCamionAOrigen.value = distanciaGPS;
 
 // 🔹 Distancia total
 const kmTotal = ref(0);
@@ -27,6 +26,10 @@ const precio = ref(0);
 // 🔹 Estado de pantalla de carga
 const cargando = ref(true);
 
+// 🔹 Coordenadas obtenidas de Geocoding
+const coordenadasOrigen = ref({ lat: 0, lng: 0 });
+const coordenadasDestino = ref({ lat: 0, lng: 0 });
+
 // 🔹 Tarifas según vehículo
 const tarifas = {
   P: 4,   // Pequeño
@@ -34,14 +37,52 @@ const tarifas = {
   G: 8    // Grande
 };
 
+/**
+ * Convierte una dirección a coordenadas usando Google Geocoding API
+ */
+async function obtenerCoordenadas(direccion) {
+  try {
+    if (typeof google === "undefined" || !google.maps) {
+      console.warn("Google Maps API no disponible");
+      return { lat: 0, lng: 0 };
+    }
+
+    const geocoder = new google.maps.Geocoder();
+    return new Promise((resolve, reject) => {
+      geocoder.geocode({ address: direccion }, (results, status) => {
+        if (status === "OK" && results[0]) {
+          resolve({
+            lat: results[0].geometry.location.lat(),
+            lng: results[0].geometry.location.lng()
+          });
+        } else {
+          reject(`Geocoding error: ${status}`);
+        }
+      });
+    });
+  } catch (error) {
+    console.error("Error en Geocoding:", error);
+    return { lat: 0, lng: 0 };
+  }
+}
+
 // --- CALCULAR PRESUPUESTO ---
-onMounted(() => {
+onMounted(async () => {
   const tarifa = tarifas[tipoVehiculo] || tarifas.M;
 
-  // sumar km camion → origen + trayecto origen → destino
-  kmTotal.value = (kmCamionAOrigen.value + kmTrayecto).toFixed(2);
+  // Obtener coordenadas de origen y destino
+  try {
+    coordenadasOrigen.value = await obtenerCoordenadas(origen);
+    coordenadasDestino.value = await obtenerCoordenadas(destino);
+  } catch (error) {
+    console.error("Error al geocodificar direcciones:", error);
+  }
 
-  precio.value = (kmTotal.value * tarifa).toFixed(0);
+  // sumar km camion → origen + trayecto origen → destino
+  kmTotal.value = kmCamionAOrigen.value + kmTrayecto;
+
+  precio.value = kmTotal.value * tarifa;
+
 
   // simulación de 7 segundos mostrando "calculando..."
   setTimeout(() => {
@@ -49,36 +90,38 @@ onMounted(() => {
   }, 7000);
 });
 
-// --- Guardar porte ---
-function aceptarPorte() {
-  alert("¡Su porte está en camino! 🚚");
+// --- Guardar porte en Supabase ---
+async function aceptarPorte() {
+  const usuario = getCurrentUser()
+  console.log('DEBUG usuario actual:', usuario)  // 👈 AQUÍ, dentro de la función
 
-  // Crear el porte
+  if (!usuario || !usuario.id) {
+    alert("Debes estar autenticado. Redirigiendo al login...")
+    router.push({ name: "Login" })
+    return
+  }
+
   const nuevoPorte = {
-    id: Date.now(),
-    origen: origen,
-    destino: destino,
-    kmCamionAOrigen: kmCamionAOrigen.value,
-    kmTrayecto,
-    kmTotal: kmTotal.value,
-    precio: precio.value,
-    tipo: tipoVehiculo,
-    estado: "pendiente",
-    fecha: new Date().toISOString()
-  };
-
-  // Obtener lista existente o crear una
-  const portesGuardados = JSON.parse(localStorage.getItem("portes") || "[]");
-
-  // Agregar el nuevo
-  portesGuardados.push(nuevoPorte);
-
-  // Guardar
-  localStorage.setItem("portes", JSON.stringify(portesGuardados));
-
-  // Redirigir al inicio
-  router.push({ name: "Inicio" });
+  client_id: usuario.id,
+  origin_lat: coordenadasOrigen.value.lat,
+  origin_lng: coordenadasOrigen.value.lng,
+  destination_lat: coordenadasDestino.value.lat,
+  destination_lng: coordenadasDestino.value.lng,
+  status: "pending",
+  price: Math.round(precio.value) // o Number(precio.value.toFixed(0))
 }
+
+
+  const porteCreado = await crearPorte(nuevoPorte)
+
+  if (porteCreado) {
+    alert("¡Su porte está en camino! 🚚")
+    router.push({ name: "Inicio" })
+  } else {
+    alert("Error al crear el porte. Intenta de nuevo.")
+  }
+}
+
 
 function volverInicio() {
   router.push({ name: "Inicio" });

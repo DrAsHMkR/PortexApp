@@ -9,9 +9,17 @@ import Choferes from "../views/Choferes.vue";
 import Admin from "../views/Admin.vue";
 import Login from "../views/Login.vue";
 import Register from "../views/Register.vue";
+import Rastreo from '../views/Rastreo.vue'
 
 const routes = [
 
+
+  {
+  path: '/rastreo/:id',
+  name: 'Rastreo',
+  component: Rastreo,
+  meta: { requiresAuth: true, roles: ['driver', 'admin'] } // ajusta según quieras
+},
   {
     path: "/register",
     name: "Register",
@@ -33,7 +41,7 @@ const routes = [
     path: "/choferes",
     name: "Choferes", 
     component: Choferes,
-    meta: { requiresAuth: true, roles: ['driver'] }
+    meta: { requiresAuth: true, roles: ['driver', 'admin'] }
   },
   {
     path: "/calculo",
@@ -52,7 +60,7 @@ const routes = [
     path: "/inicio",
     name: "Inicio",
     component: Inicio,
-    meta: { requiresAuth: true, roles: ['user'] }
+    meta: { requiresAuth: true, roles: ['user', 'admin'] }
   },
   {
     path: "/:pathMatch(.*)*",

@@ -1,50 +1,166 @@
 <script setup>
 import { ref, onMounted } from "vue";
-import { cargarPortes as cargarPortesFromStorage } from "../utilidades/calcularDistancia";
+import { obtenerPortes, obtenerChoferes, actualizarUbicacionChofer } from "../utilidades/supabase";
 import { getCurrentUser, logout } from "../utilidades/auth";
 
 const portes = ref([]);
+const choferes = ref([]);
 const vistaActiva = ref("portes"); // 'portes', 'mapa' o 'cuenta'
 const usuario = ref(null);
 const mapContainer = ref(null);
+const cargando = ref(true);
+const porteExpandidoId = ref(null)
 let map = null;
 let marcadorActual = null;
+let marcadoresChoferes = [];
+
+
+function toggleDetalles(id) {
+  porteExpandidoId.value = porteExpandidoId.value === id ? null : id
+}
 
 onMounted(() => {
   // Obtener los portes guardados al cargar
   cargarPortes();
+  // Obtener choferes disponibles
+  cargarChoferes();
   // Obtener datos del usuario actual
   usuario.value = getCurrentUser();
 });
 
-// Función para cargar los portes desde localStorage
+/**
+ * Calcula la distancia entre dos puntos geográficos (Haversine)
+ * Retorna distancia en km
+ */
+function calcularDistancia(lat1, lon1, lat2, lon2) {
+  const R = 6371; // Radio de la tierra en km
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+            Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+            Math.sin(dLon/2) * Math.sin(dLon/2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  return R * c;
+}
+
+console.log('DEBUG google.maps en choferes:', typeof google !== 'undefined' ? Object.keys(google) : 'NO DEFINIDO')
+
+
+async function obtenerDireccionAmigable(lat, lng) {
+  try {
+    const geocoder = new google.maps.Geocoder()
+
+    const { results, status } = await new Promise((resolve, reject) => {
+      geocoder.geocode({ location: { lat, lng } }, (results, status) => {
+        if (status === 'OK') {
+          resolve({ results, status })
+        } else {
+          console.warn('Geocoder status:', status, 'para', lat, lng)
+          resolve({ results: [], status })
+        }
+      })
+    })
+
+    console.log('DEBUG geocode:', { lat, lng, status, results })
+
+    if (status === 'OK' && results[0]) {
+      return results[0].formatted_address
+    }
+  } catch (e) {
+    console.error('Error en geocoding:', e)
+  }
+
+  // Fallback: coordenadas
+  return `${lat.toFixed(3)}, ${lng.toFixed(3)}`
+}
+
+
+// Función para cargar los portes desde Supabase
 async function cargarPortes() {
-    const data = await cargarPortesFromStorage();
-    portes.value = data;
+  try {
+    const datosDB = await obtenerPortes();
+    
+    const portesEnriquecidos = await Promise.all(
+      datosDB.map(async trip => {
+        const distancia = calcularDistancia(
+          trip.origin_lat,
+          trip.origin_lng,
+          trip.destination_lat,
+          trip.destination_lng
+        );
+
+        const origenNombre = await obtenerDireccionAmigable(
+          trip.origin_lat,
+          trip.origin_lng
+        );
+        const destinoNombre = await obtenerDireccionAmigable(
+          trip.destination_lat,
+          trip.destination_lng
+        );
+
+        return {
+          id: trip.id,
+          tipo: "transporte",
+          origenNombre,
+          destinoNombre,
+          estado: trip.status || "pending",
+          fecha: trip.created_at,
+          kmTotal: distancia.toFixed(1),
+          precio: trip.price != null
+          ? Number(trip.price)
+          : Number((5 + distancia * 0.5).toFixed(2)),
+          pasajero_nombre: trip.client?.name || "Cliente",
+          _trip: trip
+        };
+      })
+    );
+
+    portes.value = portesEnriquecidos;
+
+    console.log("✅ Portes cargados desde Supabase:", portes.value);
+  } catch (error) {
+    console.error("❌ Error al cargar portes:", error);
+  } finally {
+    cargando.value = false;
+  }
+}
+
+
+// Función para cargar choferes disponibles
+async function cargarChoferes() {
+  try {
+    const datosDB = await obtenerChoferes();
+    
+    choferes.value = datosDB.map(driver => ({
+      id: driver.id,
+      name: driver.name,
+      phone: driver.phone,
+      role: driver.role,
+      lat: driver.location?.[0]?.lat || -34.6037,
+      lng: driver.location?.[0]?.lng || -58.3816,
+      updated_at: driver.location?.[0]?.updated_at
+    }));
+
+    console.log("✅ Choferes cargados:", choferes.value);
+  } catch (error) {
+    console.error("❌ Error al cargar choferes:", error);
+  }
 }
 
 // Función para cambiar de pestaña
 function cambiarTab(tab) {
-  tabActiva.value = tab;
+  vistaActiva.value = tab;
+}
+function irARastreo(porte) {
+  router.push({
+    name: 'Rastreo',
+    params: { id: porte.id }
+    // opcional: pasar info extra por query o usar Supabase en Rastreo.vue
+    // query: { destino: porte.destinoNombre }
+  })
 }
 
-// Función para seleccionar un porte
-function seleccionarPorte(porte) {
-  porteSeleccionado.value = porte;
-}
 
-// Función para eliminar un porte
-function eliminarPorte(idPorte) {
-  const listaActualizada = portes.value.filter(porte => porte.id !== idPorte);
-  portes.value = listaActualizada;
-  localStorage.setItem("portes", JSON.stringify(listaActualizada));
-  
-  if (porteSeleccionado.value?.id === idPorte) {
-    porteSeleccionado.value = portes.value.length > 0 ? portes.value[0] : null;
-  }
-  
-  alert(`Porte #${idPorte} eliminado correctamente.`);
-}
 
 // Función para formatear la distancia
 function formatearDistancia(km) {
@@ -87,6 +203,11 @@ function inicializarMapa() {
         const latitud = position.coords.latitude;
         const longitud = position.coords.longitude;
         mostrarMapa(latitud, longitud);
+        
+        // Actualizar ubicación del chofer en BD (si es chofer)
+        if (usuario.value?.role === 'driver') {
+          actualizarUbicacionChofer(usuario.value.id, latitud, longitud);
+        }
       },
       (error) => {
         console.error("Error obteniendo ubicación:", error);
@@ -100,7 +221,7 @@ function inicializarMapa() {
   }
 }
 
-// Función para mostrar el mapa con la ubicación
+// Función para mostrar el mapa con la ubicación y choferes
 function mostrarMapa(latitud, longitud) {
   const ubicacion = { lat: latitud, lng: longitud };
 
@@ -113,13 +234,36 @@ function mostrarMapa(latitud, longitud) {
     streetViewControl: false,
   });
 
-  // Marcar la ubicación actual
+  // Marcar la ubicación actual (en rojo)
   marcadorActual = new google.maps.Marker({
     position: ubicacion,
     map: map,
     title: "Tu ubicación actual",
     icon: "http://maps.google.com/mapfiles/ms/icons/red-dot.png",
   });
+
+  // Mostrar otros choferes en el mapa
+  marcadoresChoferes.forEach(marker => marker.setMap(null));
+  marcadoresChoferes = [];
+
+  choferes.value.forEach(driver => {
+    if (driver.id !== usuario.value?.id) {
+      const marcador = new google.maps.Marker({
+        position: { lat: driver.lat, lng: driver.lng },
+        map: map,
+        title: driver.name,
+        icon: "http://maps.google.com/mapfiles/ms/icons/blue-dot.png",
+      });
+      marcadoresChoferes.push(marcador);
+    }
+  });
+}
+
+// Función para eliminar un porte (DEBUG)
+function eliminarPorte(idPorte) {
+  const listaActualizada = portes.value.filter(porte => porte.id !== idPorte);
+  portes.value = listaActualizada;
+  alert(`Porte #${idPorte} eliminado correctamente.`);
 }
 </script>
 
@@ -139,42 +283,71 @@ function mostrarMapa(latitud, longitud) {
         <div ref="mapContainer" class="mapa-container-full"></div>
       </div>
 
-      <!-- VISTA PORTES -->
-      <div v-if="vistaActiva === 'portes'" class="section-portes">
-        <div v-if="portes.length === 0" class="mensaje-vacio">
-          <p>No hay portes en este momento</p>
-          <p class="emoji">🎉</p>
-        </div>
+<!-- VISTA PORTES -->
+<div v-if="vistaActiva === 'portes'" class="section-portes">
+  <div v-if="portes.length === 0" class="mensaje-vacio">
+    <p>No hay portes en este momento</p>
+    <p class="emoji">🎉</p>
+  </div>
 
-        <div v-else class="portes-lista">
-          <div 
-            v-for="porte in portes"
-            :key="porte.id"
-            class="porte-card"
+  <div v-else class="portes-lista">
+    <div 
+      v-for="porte in portes"
+      :key="porte.id"
+      class="porte-card"
+    >
+      <!-- HEADER: destino grande -->
+      <div class="card-header" @click="toggleDetalles(porte.id)">
+        <h2 class="destino-destacado">
+          {{ porte.destinoNombre }}
+        </h2>
+        <span :class="['estado-tag', porte.estado]">
+          {{ porte.estado.toUpperCase() }}
+        </span>
+      </div>
+
+      <!-- Subtítulo con origen más chico -->
+      <p class="origen-sub">
+        Desde: {{ porte.origenNombre }}
+      </p>
+
+            <!-- DETALLES COLAPSABLES CON ANIMACIÓN -->
+      <div class="card-body">
+        <div
+          :class="[
+            'card-body-inner',
+            porteExpandidoId === porte.id ? '' : 'card-body-inner-hidden'
+          ]"
+        >
+          <p><strong>Distancia Total:</strong> {{ formatearDistancia(porte.kmTotal) }}</p>
+          <p class="precio">
+            <strong>Precio:</strong> 
+            <span class="precio-valor">${{ porte.precio }}</span>
+          </p>
+          <p><strong>Fecha Solicitud:</strong> {{ new Date(porte.fecha).toLocaleDateString() }}</p>
+          <p><strong>Cliente:</strong> {{ porte.pasajero_nombre || 'N/A' }}</p>
+
+          <!-- Botón de rastreo -->
+          <button 
+            class="rastreo-btn"
+            @click.stop="irARastreo(porte)"
           >
-            <div class="card-header">
-              <h3>Porte #{{ porte.id }} ({{ porte.tipo }})</h3>
-              <span :class="['estado-tag', porte.estado]">{{ porte.estado.toUpperCase() }}</span>
-            </div>
-            
-            <div class="card-body">
-              <p><strong>Origen:</strong> {{ porte.origen }}</p>
-              <p><strong>Destino:</strong> {{ porte.destino }}</p>
-              <p><strong>Distancia Total:</strong> {{ formatearDistancia(porte.kmTotal) }}</p>
-              <p class="precio"><strong>Precio:</strong> <span class="precio-valor">${{ porte.precio }}</span></p>
-              <p><strong>Fecha Solicitud:</strong> {{ new Date(porte.fecha).toLocaleDateString() }}</p>
-              <p><strong>Cliente:</strong> {{ porte.pasajero_nombre || 'N/A' }}</p>
-            </div>
-            
-            <button 
-              class="eliminar-btn"
-              @click="eliminarPorte(porte.id)"
-            >
-              Eliminar Porte (DEBUG)
-            </button>
-          </div>
+            Ver rastreo en tiempo real
+          </button>
+
+          <!-- Botón debug eliminar -->
+          <button 
+            class="eliminar-btn"
+            @click="eliminarPorte(porte.id)"
+          >
+            Eliminar Porte (DEBUG)
+          </button>
         </div>
       </div>
+      </div>
+      </div>
+      </div>
+
 
       <!-- VISTA CUENTA -->
       <div v-if="vistaActiva === 'cuenta'" class="section-cuenta">
@@ -236,7 +409,171 @@ function mostrarMapa(latitud, longitud) {
 </template>
 
 <style scoped>
-/* Importamos la fuente Montserrat */
+
+
+/* Tarjeta de porte */
+.porte-card {
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.08);
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.porte-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 14px rgba(0,0,0,0.12);
+}
+
+/* Header con destino destacado */
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.destino-destacado {
+  font-size: 17px;
+  font-weight: 600;
+  margin: 0;
+  color: #222;
+}
+
+/* Origen debajo, más suave */
+.origen-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #666;
+}
+
+/* Estado del porte */
+.estado-tag {
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  background: #eee;
+  color: #444;
+}
+
+.estado-tag.pending {
+  background: #fff3cd;
+  color: #856404;
+}
+
+.estado-tag.completed {
+  background: #d4edda;
+  color: #155724;
+}
+
+.estado-tag.cancelled {
+  background: #f8d7da;
+  color: #721c24;
+}
+
+/* CONTENIDO COLAPSABLE CON ANIMACIÓN */
+.card-body {
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+/* contenedor animado */
+.card-body-inner {
+  border-top: 1px solid #eee;
+  margin-top: 8px;
+  padding-top: 8px;
+
+  max-height: 300px;
+  opacity: 1;
+  transform: translateY(0);
+  transition: max-height 0.2s ease-out, opacity 0.2s ease-out, transform 0.2s ease-out;
+}
+
+.card-body-inner-hidden {
+  max-height: 0;
+  opacity: 0;
+  transform: translateY(-4px);
+  padding-top: 0;
+  border-top: none;
+}
+
+/* Texto dentro de detalles */
+.card-body p {
+  margin: 4px 0;
+  font-size: 13px;
+  color: #333;
+}
+
+/* Precio destacado */
+.precio {
+  margin-top: 6px;
+}
+
+.precio-valor {
+  font-weight: 600;
+  color: #0b8f2c;
+}
+
+/* Botón rastreo */
+.rastreo-btn {
+  margin-top: 10px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 6px;
+  background: #7EDB76;
+  color: #000;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.rastreo-btn:hover {
+  background: #6ac662;
+  transform: translateY(-1px);
+}
+
+/* Botón eliminar (debug) */
+.eliminar-btn {
+  margin-top: 8px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid #f5c6cb;
+  background: #f8d7da;
+  color: #721c24;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.eliminar-btn:hover {
+  background: #f5c6cb;
+}
+
+.destino-destacado {
+  font-size: 18px;
+  margin: 0;
+}
+
+.origen-sub {
+  margin: 4px 0 8px;
+  font-size: 13px;
+  color: #555;
+  padding: 0 4px;
+}
+
+.rastreo-btn {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 6px;
+  background: #7EDB76;
+  color: #000;
+  cursor: pointer;
+}
+
+/* tamos la fuente Montserrat */
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;800&display=swap');
 
 /* Variables de color */

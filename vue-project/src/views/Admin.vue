@@ -1,4 +1,5 @@
 <template>
+
   <div class="admin-container">
     <h1>Panel Admin - Portex</h1>
 
@@ -98,6 +99,7 @@
       <button class="btn-logout" @click="cerrarSesion">
         🚪 Cerrar Sesión
       </button>
+
     </section>
   </div>
 </template>

@@ -18,6 +18,10 @@ const inputOrigenRef = ref(null);
 const inputDestinoRef = ref(null);
 
 // --- FUNCIONES ---
+function irAlInicio() {
+  router.push({ name: "Inicio" });
+}
+
 function select(tipo) {
   selected.value = tipo;
 }
@@ -115,7 +119,14 @@ function calcularPresupuesto() {
 </script>
 
 <template>
+  <button 
+    style="position: fixed; top: 20px; left: 20px; background: none; border: none; color: #7EDB76; font-size: 24px; font-weight: 600; cursor: pointer; z-index: 9999; padding: 8px 12px;"
+    @click="irAlInicio"
+  >
+    ←
+  </button>
   
+  <div class="page-wrapper">
     <img class="logo" src="/assets/Portexlogo.JPG" alt="Portex logo" />
     <h1 class="Titulo">Calcula tu presupuesto</h1>
 
@@ -189,7 +200,7 @@ function calcularPresupuesto() {
     Calcular Presupuesto
   </button>
 </div>
-
+  </div>
 
 
 </template>
@@ -485,5 +496,39 @@ body {
   }
 }
 
+.btnVolver {
+  position: fixed;
+  top: 20px;
+  left: 20px;
+  background: white;
+  border: 2px solid #7EDB76;
+  color: #7EDB76;
+  font-size: 28px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  z-index: 9999;
+  padding: 8px 14px;
+  font-weight: 600;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 45px;
+  min-height: 45px;
+}
+
+.btnVolver:hover {
+  background: #7EDB76;
+  color: white;
+}
+
+.btnVolver:active {
+  transform: scale(0.95);
+}
+
+.page-wrapper {
+  position: relative;
+  width: 100%;
+}
 
 </style>

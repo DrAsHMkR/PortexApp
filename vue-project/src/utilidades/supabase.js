@@ -1,0 +1,271 @@
+import { createClient } from "@supabase/supabase-js";
+
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+
+export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+
+
+
+// ============================================
+// FUNCIONES PARA PORTES (TRIPS)
+// ============================================
+
+/**
+ * Obtener todos los portes (trips) de la base de datos
+ */
+export async function obtenerPortes() {
+  try {
+    const { data, error } = await supabase
+      .from("trips")
+      .select(`
+        id,
+        client_id,
+        driver_id,
+        origin_lat,
+        origin_lng,
+        destination_lat,
+        destination_lng,
+        status,
+        created_at,
+        client:profiles!trips_client_id_fkey(name, phone),
+        driver:profiles!trips_driver_id_fkey(name, phone)
+      `);
+
+    if (error) throw error;
+    return data || [];
+  } catch (error) {
+    console.error("Error al obtener portes:", error);
+    return [];
+  }
+}
+
+/**
+ * Obtener un porte específico por ID
+ */
+export async function obtenerPortePorId(porteId) {
+  try {
+    const { data, error } = await supabase
+      .from("trips")
+      .select(`
+        id,
+        client_id,
+        driver_id,
+        origin_lat,
+        origin_lng,
+        destination_lat,
+        destination_lng,
+        status,
+        created_at,
+        client:profiles!trips_client_id_fkey(name, phone),
+        driver:profiles!trips_driver_id_fkey(name, phone),
+        items:trip_items(
+          id,
+          quantity,
+          item:items_catalog(name, category)
+        )
+      `)
+      .eq("id", porteId)
+      .single();
+
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    console.error("Error al obtener porte:", error);
+    return null;
+  }
+}
+
+/**
+ * Obtener portes de un cliente específico
+ */
+export async function obtenerPortesCliente(clientId) {
+  try {
+    const { data, error } = await supabase
+      .from("trips")
+      .select("*")
+      .eq("client_id", clientId);
+
+    if (error) throw error;
+    return data || [];
+  } catch (error) {
+    console.error("Error al obtener portes del cliente:", error);
+    return [];
+  }
+}
+
+/**
+ * Crear un nuevo porte
+ */
+export async function crearPorte(porteData) {
+  try {
+    const { data, error } = await supabase
+      .from("trips")
+      .insert([
+        {
+          client_id: porteData.client_id,
+          origin_lat: porteData.origin_lat,
+          origin_lng: porteData.origin_lng,
+          destination_lat: porteData.destination_lat,
+          destination_lng: porteData.destination_lng,
+          status: porteData.status || "pending"
+        }
+      ])
+      .select();
+
+    if (error) throw error;
+    console.log("✅ Porte creado:", data);
+    return data[0] || null;
+  } catch (error) {
+    console.error("❌ Error al crear porte:", error);
+    return null;
+  }
+}
+
+// ============================================
+// FUNCIONES PARA CHOFERES (DRIVERS)
+// ============================================
+
+/**
+ * Obtener todos los choferes
+ */
+export async function obtenerChoferes() {
+  try {
+    const { data, error } = await supabase
+      .from("profiles")
+      .select(`
+        id,
+        name,
+        phone,
+        role,
+        created_at,
+        location:driver_locations(lat, lng, updated_at)
+      `)
+      .eq("role", "driver");
+
+    if (error) throw error;
+    return data || [];
+  } catch (error) {
+    console.error("Error al obtener choferes:", error);
+    return [];
+  }
+}
+
+/**
+ * Obtener un chofer específico
+ */
+export async function obtenerChofer(driverId) {
+  try {
+    const { data, error } = await supabase
+      .from("profiles")
+      .select(`
+        id,
+        name,
+        phone,
+        role,
+        created_at,
+        location:driver_locations(lat, lng, updated_at)
+      `)
+      .eq("id", driverId)
+      .single();
+
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    console.error("Error al obtener chofer:", error);
+    return null;
+  }
+}
+
+/**
+ * Actualizar ubicación del chofer
+ */
+export async function actualizarUbicacionChofer(driverId, lat, lng) {
+  try {
+    const { data, error } = await supabase
+      .from("driver_locations")
+      .upsert(
+        { driver_id: driverId, lat, lng, updated_at: new Date() },
+        { onConflict: "driver_id" }
+      );
+
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    console.error("Error al actualizar ubicación:", error);
+    return null;
+  }
+}
+
+// ============================================
+// FUNCIONES PARA PERFILES
+// ============================================
+
+/**
+ * Obtener perfil del usuario actual (por ID)
+ */
+export async function obtenerPerfil(userId) {
+  try {
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", userId)
+      .single();
+
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    console.error("Error al obtener perfil:", error);
+    return null;
+  }
+}
+
+/**
+ * Actualizar perfil del usuario
+ */
+export async function actualizarPerfil(userId, perfil) {
+  try {
+    const { data, error } = await supabase
+      .from("profiles")
+      .update(perfil)
+      .eq("id", userId);
+
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    console.error("Error al actualizar perfil:", error);
+    return null;
+  }
+}
+
+// ============================================
+// SUSCRIPTORES EN TIEMPO REAL (Real-time)
+// ============================================
+
+/**
+ * Escuchar cambios en tiempo real de portes
+ */
+export function escucharPortes(callback) {
+  const subscription = supabase
+    .from("trips")
+    .on("*", (payload) => {
+      callback(payload);
+    })
+    .subscribe();
+
+  return subscription;
+}
+
+/**
+ * Escuchar cambios en ubicación de choferes
+ */
+export function escucharUbicacionesChoferes(callback) {
+  const subscription = supabase
+    .from("driver_locations")
+    .on("UPDATE", (payload) => {
+      callback(payload);
+    })
+    .subscribe();
+
+  return subscription;
+}
