@@ -19,7 +19,7 @@
           <h2 class="subtitle">Portes Activos</h2>
 
           <div class="portes-list">
-            <div v-for="porte in portes" :key="porte.id" class="porte-card">
+            <div v-for="porte in portes" :key="porte.id" class="porte-card" @click="abrirPorte(porte)">
               <div class="porte-header">
                 <span class="porte-destino">📍 {{ porte.destino }}</span>
                 <span class="porte-estado" :class="porte.estado">{{ porte.estado }}</span>
@@ -125,6 +125,7 @@
       </button>
     </div>
     
+    <!-- Modal para el cambio de contraseña-->
 
     <div v-if="mostrarModalPassword" class="modal-overlay">
       <div class="modal">
@@ -136,6 +137,24 @@
         <button @click="guardarPassword">Guardar</button>
         <button @click="mostrarModalPassword = false">Cancelar</button>
       </div>
+    </div>
+
+
+    <!--Mosal para los portes-->
+    <div v-if="mostrarModalPorte" class="modal-overlay">
+      <div class="modal">
+        <h3>Detalles del Porte</h3>
+
+        <p><strong>Origen:</strong> {{  porteSeleccionado.origen }}</p>
+        <p><strong>Destino:</strong> {{  porteSeleccionado.destino }}</p>
+        <p><strong>Fecha:</strong> {{ formatearFecha(porteSeleccionado.fecha) }}</p>
+        <p><strong>Estado:</strong> {{ porteSeleccionado.estado }}</p>
+        <p><strong>Km:</strong> {{  porteSeleccionado.kmTotal }}</p>
+        <p><strong>Precio:</strong> €{{ porteSeleccionado.precio }}</p>
+
+        <button class="cerrarModalPorte" @click="mostrarModalPorte = false">Cerrar</button>
+      </div>
+
     </div>
 
     <!-- Burbuja de contacto flotante -->
@@ -171,7 +190,9 @@ export default {
       mostrarModalPassword: false,
       nuevaPassword: "",
       confirmNuevaPassword: "",
-      mostrarContacto: false
+      mostrarContacto: false,
+      porteSeleccionado: null,
+      mostrarModalPorte: false
     };
   },
 
@@ -245,7 +266,12 @@ export default {
       this.mostrarModalPassword = false;
       this.nuevaPassword = "";
       this.confirmNuevaPassword = "";
-    }
+    },
+
+    abrirPorte(portes) {
+      this.porteSeleccionado = portes;
+      this.mostrarModalPorte = true;
+    },
   },
 
   created() {
@@ -739,5 +765,8 @@ export default {
   background: #f8d7da;
   color: #721c24;
 }
+
+/*Modal del porte*/
+
 
 </style>
