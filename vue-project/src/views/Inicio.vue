@@ -152,8 +152,11 @@
         <p><strong>Km:</strong> {{  porteSeleccionado.kmTotal }}</p>
         <p><strong>Precio:</strong> €{{ porteSeleccionado.precio }}</p>
 
+        <div id="mapaPorte" style="height: 300px; margin-top: 15px;"></div>
+
         <button class="cerrarModalPorte" @click="mostrarModalPorte = false">Cerrar</button>
       </div>
+      
 
     </div>
 
@@ -271,6 +274,32 @@ export default {
     abrirPorte(portes) {
       this.porteSeleccionado = portes;
       this.mostrarModalPorte = true;
+
+      //Mapa
+      this.$nextTick(() =>{
+        const map = new google.maps.Map(
+          document.getElementById("mapaPorte"),
+          {
+            zoom: 7,
+            center: { lat: 40.4168, lng: -3.7038 } // Coordenadas de Madrid
+          }
+        );
+
+        const directionsService = new google.maps.DirectionsService();
+        const directionsRenderer = new google.maps.DirectionsRenderer();
+
+        directionsRenderer.setMap(map);
+
+        directionsService.route({
+          origin: portes.origen,
+          destination: portes.destino,
+          travelMode: google.maps.TravelMode.DRIVING
+        }, (result, status) => {
+          if (status === "OK") {
+            directionsRenderer.setDirections(result);
+          }
+        });
+      });
     },
   },
 
