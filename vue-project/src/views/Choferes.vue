@@ -106,9 +106,7 @@ async function cargarPortes() {
           estado: trip.status || "pending",
           fecha: trip.created_at,
           kmTotal: distancia.toFixed(1),
-          precio: trip.price != null
-          ? Number(trip.price)
-          : Number((5 + distancia * 0.5).toFixed(2)),
+          precio: Number(trip.price),
           pasajero_nombre: trip.client?.name || "Cliente",
           _trip: trip
         };
