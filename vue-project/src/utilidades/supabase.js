@@ -108,7 +108,8 @@ export async function crearPorte(porteData) {
           origin_lng: porteData.origin_lng,
           destination_lat: porteData.destination_lat,
           destination_lng: porteData.destination_lng,
-          status: porteData.status || "pending"
+          status: porteData.status || "pending",
+          price: porteData.price
         }
       ])
       .select();

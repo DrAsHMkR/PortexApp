@@ -288,9 +288,6 @@ export default {
               trip.destination_lng
             );
 
-            // Precio estimado: €5 + €0.50 por km
-            const precio = (5 + distancia * 0.5).toFixed(2);
-
             return {
               id: trip.id,
               destino: await this.obtenerNombreUbicacion(trip.destination_lat, trip.destination_lng),
@@ -298,7 +295,7 @@ export default {
               estado: this.mapearEstado(trip.status),
               fecha: trip.created_at,
               kmTotal: distancia.toFixed(1),
-              precio: precio,
+              precio: Number(trip.price),
               // Guardamos datos originales para acceso si es necesario
               _trip: trip
             };
