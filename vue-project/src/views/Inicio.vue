@@ -18,13 +18,18 @@
         <div v-if="portes.length > 0">
           <h2 class="subtitle">Portes Activos</h2>
 
-          <ul class="portes-list">
-            <li v-for="porte in portes" :key="porte.id" class="porte-item">
-              <p><strong>Destino:</strong> {{ porte.destino }}</p>
-              <p><strong>Fecha:</strong> {{ porte.fecha }}</p>
-              <p><strong>Estado:</strong> {{ porte.estado }}</p>
-            </li>
-          </ul>
+          <div class="portes-list">
+            <div v-for="porte in portes" :key="porte.id" class="porte-card">
+              <div class="porte-header">
+                <span class="porte-destino">📍 {{ porte.destino }}</span>
+                <span class="porte-estado" :class="porte.estado">{{ porte.estado }}</span>
+              </div>
+              <div class="porte-info">
+                <p>🕒 {{ formatearFecha(porte.fecha) }}</p>
+              </div>
+              
+            </div>
+          </div>
         </div>
 
         <div v-else class="no-portes">
@@ -141,7 +146,7 @@
         <a href="https://wa.me/34912345678">💬 WhatsApp</a>
       </div>
 
-      <button class="botonContacto" @click="mostrarContacto = !mostrarContacto">💬</button>
+      <button class="botonContacto" @click.stop="mostrarContacto = !mostrarContacto">💬</button>
 
     </div>
 
@@ -172,6 +177,23 @@ export default {
 
   methods: {
 
+    formatearFecha(fechaISO) {
+      const fecha = new Date(fechaISO);
+      return fecha.toLocaleString("es-ES", {
+        day:"2-digit",
+        month:"2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    },
+
+    handleClickOutside(e){
+      if (this.mostrarContacto && !this.$el.querySelector('.burbujaDeContacto').contains(e.target)){
+        this.mostrarContacto = false;
+      }
+    },
+
     cerrarSesion() {
       if (confirm("¿Seguro que deseas cerrar sesión?")) {
         localStorage.removeItem("usuario");
@@ -194,6 +216,7 @@ export default {
     async fetchPortes() {
       try {
         this.portes = await cargarPortes();
+        console.log("PORTES", this.portes);
       } catch (error) {
         console.error("Error al obtener los portes:", error);
       }
@@ -233,6 +256,13 @@ export default {
       this.usuario = JSON.parse(user);
     }
   },
+
+  mounted(){
+    document.addEventListener("click", this.handleClickOutside);
+  },
+  beforeUnmount() {
+    document.removeEventListener("click", this.handleClickOutside);
+  }
 };
 </script>
 
@@ -591,37 +621,56 @@ export default {
   height: 60px;
   border-radius: 50%;
   border: none;
-  background-color: #7EDB76;
+  background-color: #25D366;
   font-size: 24px;
   cursor: pointer;
   box-shadow: 0 5px 15px rgba(0,0,0,0.2);
-  transition: transform 0.2s ease;
+  transition: all 0.3s ease;
+  animation: pulso 2s infinite;
 }
 
 .botonContacto:hover {
   transform: scale(1.1);
 }
 
+/* Cuando está abierto */
+.botonContacto.activo {
+  transform: rotate(45deg) scale(1.05);
+  animation: none;
+}
+
+@keyframes pulso {
+  0% {
+    box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.6);
+  }
+  70% {
+    box-shadow: 0 0 0 15px rgba(37, 211, 102, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(37, 211, 102, 0);
+  }
+}
+
 .menuContacto {
   position: absolute;
-  bottom: 70px;
+  bottom: 75px;
   right: 0;
   background: white;
   border-radius: 15px;
-  padding: 10px;
+  padding: 15px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   opacity: 0;
-  transform: translateY(10px);
+  transform: translateY(20px) scale(0.8);
   pointer-events: none;
-  transition: 0.3s ease;
-  box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+  transition: all 0.3s ease;
+  box-shadow: 0 8px 25px rgba(0,0,0,0.2);
 }
 
 .menuContacto.open {
   opacity: 1;
-  transform: translateY(0);
+  transform: translateY(0) scale(1);
   pointer-events: auto;
 }
 
@@ -629,6 +678,66 @@ export default {
   text-decoration: none;
   color: black;
   font-weight: 600;
+  transition: 0.2s ease;
+}
+
+.menuContacto a:hover {
+  transform: translateX(5px);
+  color: #25D366;
+}
+
+/* Estilos para porte activo */
+.portes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.porte-card {
+  background: white;
+  border-radius: 18px;
+  padding: 18px;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+  border-left: 5px solid #7EDB76;
+  transition: transform 0.2s ease;
+}
+
+.porte-card:hover {
+  transform: translateY(-3px);
+}
+
+.porte-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.porte-destino {
+  font-weight: 700;
+}
+
+.porte-estado {
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 20px;
+  text-transform: capitalize;
+}
+
+.porte-estado.pendiente {
+  background: #fff3cd;
+  color: #856404;
+}
+
+.porte-estado.completado {
+  background: #d4edda;
+  color: #155724;
+}
+
+.porte-estado.cancelado {
+  background: #f8d7da;
+  color: #721c24;
 }
 
 </style>

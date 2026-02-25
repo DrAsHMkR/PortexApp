@@ -102,6 +102,8 @@ function calcularPresupuesto() {
           query: {
             km,
             tipo: selected.value,
+            origen: origen.value,
+            destino: destino.value
           },
         });
       } else {

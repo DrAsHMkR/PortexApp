@@ -2,8 +2,13 @@
 import { useRoute, useRouter } from "vue-router";
 import { ref, onMounted } from "vue";
 
+
 const route = useRoute();
 const router = useRouter();
+
+
+const origen = route.query.origen || "";
+const destino = route.query.destino || "";
 
 // 🔹 Datos desde Home
 const kmTrayecto = parseFloat(route.query.km) || 0;
@@ -51,6 +56,8 @@ function aceptarPorte() {
   // Crear el porte
   const nuevoPorte = {
     id: Date.now(),
+    origen: origen,
+    destino: destino,
     kmCamionAOrigen: kmCamionAOrigen.value,
     kmTrayecto,
     kmTotal: kmTotal.value,
