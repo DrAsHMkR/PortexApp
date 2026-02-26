@@ -270,3 +270,60 @@ export function escucharUbicacionesChoferes(callback) {
 
   return subscription;
 }
+
+/**
+ * Eliminar un porte por ID
+ */
+export async function eliminarPortePorId(porteId) {
+  try {
+    const { data, error } = await supabase
+      .from("trips")
+      .delete()
+      .eq("id", porteId)
+      .select("id");
+
+    if (error) throw error;
+
+    // Con RLS puede devolver 0 filas borradas sin error.
+    if (!data || data.length === 0) {
+      console.warn("No se eliminó ningún porte. Revisar permisos RLS o ID:", porteId);
+      return false;
+    }
+
+    return true;
+  } catch (error) {
+    console.error("Error al eliminar porte:", error);
+    return false;
+  }
+}
+
+/**
+ * Obtener todos los portes visibles para choferes (sin filtro por cliente)
+ */
+export async function obtenerPortesParaChofer() {
+  try {
+    const { data, error } = await supabase
+      .from("trips")
+      .select(`
+        id,
+        client_id,
+        driver_id,
+        origin_lat,
+        origin_lng,
+        destination_lat,
+        destination_lng,
+        status,
+        created_at,
+        price,
+        client:profiles!fk_client(name, phone),
+        driver:profiles!fk_driver(name, phone)
+      `)
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+    return data || [];
+  } catch (error) {
+    console.error("Error al obtener portes para chofer:", error);
+    return [];
+  }
+}
