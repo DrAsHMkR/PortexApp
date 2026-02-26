@@ -1,12 +1,14 @@
 <script setup>
 import { ref, onMounted } from "vue";
-import { obtenerPortesParaChofer, eliminarPortePorId } from "../utilidades/supabase";
+import { useRouter } from "vue-router";
+import { obtenerPortesParaChofer, eliminarPortePorId, actualizarEstadoPorte } from "../utilidades/supabase";
 import { getCurrentUser, logout } from "../utilidades/auth";
 
 const portes = ref([]);
 const vistaActiva = ref("portes"); // 'portes', 'mapa' o 'cuenta'
 const usuario = ref(null);
 const mapContainer = ref(null);
+const router = useRouter();
 let map = null;
 let marcadorActual = null;
 
@@ -95,6 +97,19 @@ async function eliminarPorte(idPorte) {
 
   portes.value = portes.value.filter(porte => porte.id !== idPorte);
   alert(`Porte #${idPorte} eliminado correctamente.`);
+}
+
+async function aceptarPorte(porte) {
+  const currentUser = getCurrentUser();
+  const actualizado = await actualizarEstadoPorte(porte.id, "in_progress", currentUser?.id || null);
+
+  if (!actualizado) {
+    alert(`No se pudo aceptar el porte #${porte.id}.`);
+    return;
+  }
+
+  porte.estado = mapearEstado(actualizado.status);
+  router.push({ name: "Rastreo", params: { id: porte.id } });
 }
 
 // Función para formatear la distancia
@@ -217,6 +232,14 @@ function mostrarMapa(latitud, longitud) {
               <p><strong>Cliente:</strong> {{ porte.pasajero_nombre || 'N/A' }}</p>
             </div>
             
+            <button 
+              v-if="porte.estado === 'pendiente'"
+              class="aceptar-btn"
+              @click="aceptarPorte(porte)"
+            >
+              Aceptar porte
+            </button>
+
             <button 
               class="eliminar-btn"
               @click="eliminarPorte(porte.id)"
@@ -423,6 +446,11 @@ function mostrarMapa(latitud, longitud) {
   color: #721c24;
 }
 
+.estado-tag.en_progreso {
+  background: #d1ecf1;
+  color: #0c5460;
+}
+
 .card-body p {
   margin: 5px 0;
   color: #444;
@@ -446,6 +474,26 @@ function mostrarMapa(latitud, longitud) {
   color: #fff;
   cursor: pointer;
   transition: 0.2s ease;
+}
+
+.aceptar-btn {
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px;
+  background-color: #7edb76;
+  border: none;
+  border-radius: 8px;
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 700;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  color: #000;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.aceptar-btn:hover {
+  transform: scale(1.01);
 }
 
 .eliminar-btn:hover {
@@ -620,3 +668,4 @@ function mostrarMapa(latitud, longitud) {
   }
 }
 </style>
+

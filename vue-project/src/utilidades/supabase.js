@@ -298,6 +298,39 @@ export async function eliminarPortePorId(porteId) {
 }
 
 /**
+ * Actualizar estado de un porte (opcionalmente asignar chofer)
+ */
+export async function actualizarEstadoPorte(porteId, nuevoEstado, driverId = null) {
+  try {
+    const payload = { status: nuevoEstado };
+    if (driverId) payload.driver_id = driverId;
+
+    const { error } = await supabase
+      .from("trips")
+      .update(payload)
+      .eq("id", porteId);
+
+    if (error) throw error;
+
+    // Verificamos el estado final con una lectura explícita.
+    const { data: verificado, error: readError } = await supabase
+      .from("trips")
+      .select("id, status, driver_id")
+      .eq("id", porteId)
+      .maybeSingle();
+
+    if (readError) throw readError;
+    if (!verificado) return null;
+    if (verificado.status !== nuevoEstado) return null;
+
+    return verificado;
+  } catch (error) {
+    console.error("Error al actualizar estado del porte:", error);
+    return null;
+  }
+}
+
+/**
  * Obtener todos los portes visibles para choferes (sin filtro por cliente)
  */
 export async function obtenerPortesParaChofer() {
