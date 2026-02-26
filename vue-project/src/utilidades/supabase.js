@@ -28,8 +28,8 @@ export async function obtenerPortes() {
         destination_lng,
         status,
         created_at,
-        client:profiles!trips_client_id_fkey(name, phone),
-        driver:profiles!trips_driver_id_fkey(name, phone)
+        client:profiles!fk_client(name, phone),
+        driver:profiles!fk_driver(name, phone)
       `);
 
     if (error) throw error;
@@ -57,8 +57,8 @@ export async function obtenerPortePorId(porteId) {
         destination_lng,
         status,
         created_at,
-        client:profiles!trips_client_id_fkey(name, phone),
-        driver:profiles!trips_driver_id_fkey(name, phone),
+        client:profiles!fk_client(name, phone),
+        driver:profiles!fk_driver(name, phone),
         items:trip_items(
           id,
           quantity,
