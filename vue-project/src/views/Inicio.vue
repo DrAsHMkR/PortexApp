@@ -23,7 +23,7 @@
             <div v-for="porte in portes" :key="porte.id" class="porte-card" @click="abrirPorte(porte)">
               <div class="porte-header">
                 <span class="porte-destino">📍 {{ porte.destino }}</span>
-                <span class="porte-estado" :class="porte.estado">{{ porte.estado }}</span>
+                <span class="porte-estado" :class="porte.estado">{{ porte.estado === 'en_progreso' ? 'En camino 🚛' : porte.estado }}</span>
               </div>
               <div class="porte-info">
                 <p>🕒 {{ formatearFecha(porte.fecha) }}</p>
@@ -154,6 +154,8 @@
         <p><strong>Precio:</strong> €{{ porteSeleccionado.precio }}</p>
 
         <button class="cerrarModalPorte" @click="mostrarModalPorte = false">Cerrar</button>
+
+        <button v-if="porteSeleccionado.estado === 'en_progreso'" class="rastrear-btn" @click="irARastreo">🚛 Rastrear camión</button>
       </div>
 
     </div>
@@ -178,7 +180,6 @@
 <script>
 import { obtenerPortesCliente } from "../utilidades/supabase";
 import { logout } from "../utilidades/auth";
-
 export default {
   name: "PortexHome",
 
@@ -195,11 +196,19 @@ export default {
       mostrarContacto: false,
       porteSeleccionado: null,
       mostrarModalPorte: false,
-      cargando: true
+      cargando: true,
     };
   },
 
   methods: {
+
+    irARastreo() {
+      if(this.porteSeleccionado.estado !== "en_progreso") {
+        return;
+      }
+
+      this.$router.push({ name: "Rastreo", params: { id: this.porteSeleccionado.id } });
+    },
 
     formatearFecha(fechaISO) {
       const fecha = new Date(fechaISO);
@@ -366,6 +375,37 @@ export default {
 </script>
 
 <style scoped>
+
+/*Boton de rastreo*/
+.rastrear-btn {
+  width: 100%;
+  margin-top: 15px;
+  padding: 12px;
+  border: none;
+  border-radius: 30px;
+  font-weight: 700;
+  background-color: #7EDB76;
+  color: black;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  animation: aparecer 0.3s ease;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.rastrear-btn:hover {
+  transform: scale(1.02);
+}
+
 
 /* Modal de cambio de contraseña */
 .modal-overlay {
@@ -827,6 +867,11 @@ export default {
 .porte-estado.pendiente {
   background: #fff3cd;
   color: #856404;
+}
+
+.porte-estado.en_progreso {
+  background: #cce5ff;
+  color: #004085;
 }
 
 .porte-estado.completado {

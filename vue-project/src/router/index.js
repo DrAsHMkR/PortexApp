@@ -9,8 +9,17 @@ import Choferes from "../views/Choferes.vue";
 import Admin from "../views/Admin.vue";
 import Login from "../views/Login.vue";
 import Register from "../views/Register.vue";
+import Rastreo from "@/views/Rastreo.vue";
 
 const routes = [
+
+  {
+    path: "/rastreo",
+    name: "Rastreo",
+    component: Rastreo,
+    props: true,
+    
+  },
 
   {
     path: "/register",
