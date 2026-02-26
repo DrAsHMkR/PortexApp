@@ -1,59 +1,110 @@
-// Base de datos de usuarios
-const users = [
-  {
-    email: 'user@portex.com',
-    password: 'user123',
-    role: 'user',
-    name: 'Usuario'
-  },
-  {
-    email: 'driver@portex.com',
-    password: 'driver123',
-    role: 'driver',
-    name: 'Chofer'
-  },
-  {
-    email: 'admin@portex.com',
-    password: 'admin123',
-    role: 'admin',
-    name: 'Administrador'
-  }
-];
+// auth.js
+import { supabase } from './supabase'
+/**
+ * Inicia sesión con email y contraseña en Supabase.
+ * Guarda un usuario "simplificado" en localStorage para uso fácil en la app.
+ */
+export async function loginUser(email, password) {
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+  }) // [web:58]
 
-// Validar credenciales y retornar usuario
-export function loginUser(email, password) {
-  const user = users.find(u => u.email === email && u.password === password);
-  if (user) {
-    // Guardar usuario en localStorage
-    const userData = { email: user.email, role: user.role, name: user.name };
-    localStorage.setItem('currentUser', JSON.stringify(userData));
-    return userData;
+  if (error || !data.user) {
+    console.error('Error al iniciar sesión:', error?.message)
+    return null
   }
-  return null;
+
+  const user = data.user
+
+  // ⬇️ NUEVO: leer el perfil desde la tabla profiles
+  const { data: profile, error: profileError } = await supabase
+    .from('profiles')
+    .select('role, name')
+    .eq('id', user.id)
+    .maybeSingle()
+
+  if (profileError) {
+    console.error('Error cargando perfil:', profileError.message)
+  }
+
+  const userData = {
+    id: user.id,                         // UUID real de Supabase
+    email: user.email,
+    role: profile?.role || 'user',       // ahora toma el rol real
+    name: profile?.name || user.user_metadata?.name || user.email,
+  }
+
+  console.log('DEBUG loginUser userData:', userData)
+
+  localStorage.setItem('currentUser', JSON.stringify(userData))
+  return userData
 }
 
-// Obtener usuario actual
+
+/**
+ * Obtiene el usuario actual desde localStorage.
+ * (Rápido para la UI, asumiendo que ya iniciaste sesión antes).
+ */
 export function getCurrentUser() {
-  const userStr = localStorage.getItem('currentUser');
-  return userStr ? JSON.parse(userStr) : null;
+  const userStr = localStorage.getItem('currentUser')
+  return userStr ? JSON.parse(userStr) : null
 }
 
-// Cerrar sesión
-export function logout() {
-  localStorage.removeItem('currentUser');
+/**
+ * Obtiene el usuario actual directamente desde Supabase (opcional, más “fino”).
+ */
+export async function getSupabaseUser() {
+  const { data, error } = await supabase.auth.getUser() // [web:39]
+  if (error) {
+    console.error('Error al obtener usuario de Supabase:', error.message)
+    return null
+  }
+  return data.user
 }
 
-// Verificar si hay sesión activa
+/**
+ * Cierra sesión en Supabase y limpia localStorage.
+ */
+export async function logout() {
+  await supabase.auth.signOut() // [web:67]
+  localStorage.removeItem('currentUser')
+}
+
+/**
+ * Verifica si hay sesión activa según localStorage.
+ */
 export function isAuthenticated() {
-  return getCurrentUser() !== null;
+  return getCurrentUser() !== null
 }
 
-// Obtener ruta según el rol
+/**
+ * Mantengo tu función de rutas por rol.
+ * Por ahora todos los usuarios Supabase los tratamos como 'user'.
+ */
 export function getRouteByRole(role) {
   const roleRoutes = {
-    'user': '/inicio',
-    'driver': '/choferes',
-    'admin': '/admin'
-  };
-  return roleRoutes[role] || '/login';
+    user: '/inicio',
+    driver: '/choferes',
+    admin: '/admin',
+  }
+  return roleRoutes[role] || '/login'
+}
+
+
+export async function registerUser(email, password, name) {
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      data: { name }, // se guarda en user.user_metadata.name
+    },
+  }) // [web:100]
+
+  if (error || !data.user) {
+    console.error('Error al registrar usuario:', error?.message)
+    return null
+  }
+
+  return data.user
 }

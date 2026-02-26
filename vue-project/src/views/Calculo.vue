@@ -64,7 +64,8 @@ function aceptarPorte() {
     precio: precio.value,
     tipo: tipoVehiculo,
     estado: "pendiente",
-    fecha: new Date().toISOString()
+    fecha: new Date().toISOString(),
+    progreso: 0
   };
 
   // Obtener lista existente o crear una

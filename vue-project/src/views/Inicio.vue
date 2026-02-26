@@ -27,6 +27,12 @@
               <div class="porte-info">
                 <p>🕒 {{ formatearFecha(porte.fecha) }}</p>
               </div>
+
+              <div class="barra-progreso-card">
+                <div class="barra-relleno-card" :style="{ width: porte.progreso + '%'}"></div>
+              </div>
+
+              <p class="texto-progreso-card">{{ porte.progreso }}%</p>
               
             </div>
           </div>
@@ -178,7 +184,8 @@
 </template>
 
 <script>
-import { cargarPortes } from "../utilidades/calcularDistancia";
+import {obtenerPortes} from "../utilidades/supabase";
+import { logout } from "@/utilidades/auth";
 
 export default {
   name: "PortexHome",
@@ -195,7 +202,8 @@ export default {
       confirmNuevaPassword: "",
       mostrarContacto: false,
       porteSeleccionado: null,
-      mostrarModalPorte: false
+      mostrarModalPorte: false,
+      cargando: true
     };
   },
 
@@ -220,7 +228,7 @@ export default {
 
     cerrarSesion() {
       if (confirm("¿Seguro que deseas cerrar sesión?")) {
-        localStorage.removeItem("usuario");
+        logout();
         this.$router.push({ name: "Login" });
       }
     },
@@ -235,14 +243,81 @@ export default {
       };
       this.indicatorIndex = posiciones[tab];
     },
+
+    /**
+     * Calcula la distancia entre dos puntos geograficos (Haversine)
+     * retorna la distancia en km
+     */
+
+     calcularDistancia(lat1, lon1, lat2, lon2) {
+      const R = 6371; //radio de la tierra en km
+      const dlat = (lat2 - lat1) * Math.PI / 100;
+      const dlon = (lon2 - lon1) * Math.PI / 100;
+      const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon/2) * Math.sin(dLon/2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+      return R * c;
+     },
+
+     /**
+      * Obtiene nombre aproximado de ubicación desde coordenadas
+      * (En producción se usaría Google Maps Geocoding API)
+      */
+
+      async obtenerNombreUbicacion(lat, lng) {
+      // Por ahora retornamos coordenadas, en futuro usaremos Google Maps
+      return `${lat.toFixed(3)}, ${lng.toFixed(3)}`;
+    },
+
+    /**
+     * Convierte estado de BD a formato de UI
+     */
+    mapearEstado(estadoDB) {
+      const mapeo = {
+        "pending": "pendiente",
+        "in_progress": "en_progreso",
+        "completed": "completado",
+        "cancelled": "cancelado"
+      };
+      return mapeo[estadoDB] || estadoDB;
+    },
     
 
     async fetchPortes() {
+      this.cargando = true;
       try {
-        this.portes = await cargarPortes();
-        console.log("PORTES", this.portes);
+        const datosDB = await obtenerPortes();
+        
+        // Convertimos datos de BD al formato que espera la UI
+        this.portes = await Promise.all(
+          datosDB.map(async (trip) => {
+            const distancia = this.calcularDistancia(
+              trip.origin_lat,
+              trip.origin_lng,
+              trip.destination_lat,
+              trip.destination_lng
+            );
+
+            return {
+              id: trip.id,
+              destino: await this.obtenerNombreUbicacion(trip.destination_lat, trip.destination_lng),
+              origen: await this.obtenerNombreUbicacion(trip.origin_lat, trip.origin_lng),
+              estado: this.mapearEstado(trip.status),
+              fecha: trip.created_at,
+              kmTotal: distancia.toFixed(1),
+              precio: Number(trip.price),
+              // Guardamos datos originales para acceso si es necesario
+              _trip: trip
+            };
+          })
+        );
+
+        console.log("✅ Portes cargados desde Supabase:", this.portes);
       } catch (error) {
-        console.error("Error al obtener los portes:", error);
+        console.error("❌ Error al obtener los portes:", error);
+      } finally {
+        this.cargando = false;
       }
     },
 
@@ -271,6 +346,7 @@ export default {
       this.confirmNuevaPassword = "";
     },
 
+
     abrirPorte(portes) {
       this.porteSeleccionado = portes;
       this.mostrarModalPorte = true;
@@ -296,7 +372,7 @@ export default {
           travelMode: google.maps.TravelMode.DRIVING
         }, (result, status) => {
           if (status === "OK") {
-            directionsRenderer.setDirections(result);
+            directionsRenderer.setDirections(result);            
           }
         });
       });
@@ -795,7 +871,29 @@ export default {
   color: #721c24;
 }
 
-/*Modal del porte*/
+/*Barra de progreso*/
+.barra-progreso-card {
+  width: 100%;
+  height: 6px;
+  background: #eee;
+  border-radius: 20%;
+  overflow: hidden;
+  margin-top: 10px;
+}
 
+.barra-relleno-card {
+  height: 100%;
+  background: #7EDB76;
+  width: 0%;
+  transition: width 0.3s ease;
+}
+
+.texto-progreso-card {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: right;
+  color: #555;
+  margin-top: 4px;
+}
 
 </style>

@@ -108,42 +108,55 @@ onMounted(() => {
     };
 
 // 🔹 Registro
-function handleRegister() {
+import { registerUser } from "../utilidades/auth.js" // 👈 añade este import
 
+// ...
+
+// 🔹 Registro
+async function handleRegister() {
   if (!nombre.value || !email.value || !password.value || !confirmPassword.value) {
-    alert("Completa todos los campos");
-    return;
+    alert("Completa todos los campos")
+    return
   }
 
   if (password.value.length < 6) {
-    alert("La contraseña debe tener al menos 6 caracteres");
-    return;
+    alert("La contraseña debe tener al menos 6 caracteres")
+    return
   }
 
   if (password.value !== confirmPassword.value) {
-    alert("Las contraseñas no coinciden");
-    return;
+    alert("Las contraseñas no coinciden")
+    return
   }
 
-  console.log("Cliente registrado:", {
+  // Crear usuario en Supabase Auth
+  const user = await registerUser(email.value, password.value, nombre.value)
+
+  if (!user) {
+    alert("Error al registrar. Revisa el email o intenta más tarde.")
+    return
+  }
+
+  console.log("Usuario Supabase creado:", {
+    id: user.id,
+    email: user.email,
     nombre: nombre.value,
-    email: email.value,
-    localizacion: localizacion.value
-  });
+    localizacion: localizacion.value,
+  })
 
-  alert("Registro exitoso");
-
-  router.push({ name: "Login" });
+  alert("Registro exitoso. Ahora puedes iniciar sesión.")
+  router.push({ name: "Login" })
 }
 
 // 🔹 Reset
 function resetForm() {
-  nombre.value = "";
-  email.value = "";
-  localizacion.value = "";
-  password.value = "";
-  confirmPassword.value = "";
+  nombre.value = ""
+  email.value = ""
+  localizacion.value = ""
+  password.value = ""
+  confirmPassword.value = ""
 }
+
 </script>
 
 <style scoped>

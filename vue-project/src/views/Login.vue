@@ -45,7 +45,7 @@
 </template>
 
 <script>
-import { loginUser } from '../utilidades/auth.js';
+import { loginUser } from '../utilidades/auth.js'
 
 export default {
   name: 'PortexHome',
@@ -55,45 +55,56 @@ export default {
       email: '',
       password: '',
       mostrarPassword: false,
-      error: ''
+      error: '',
+      cargando: false,
     }
   },
 
   methods: {
-    login() {
-      this.error = '';
+    async login() {
+      this.error = ''
+      this.cargando = true
 
       if (!this.email.trim()) {
-        this.error = 'Por favor ingresa tu email';
-        return;
+        this.error = 'Por favor ingresa tu email'
+        this.cargando = false
+        return
       }
 
       if (!this.password.trim()) {
-        this.error = 'Por favor ingresa tu contraseña';
-        return;
+        this.error = 'Por favor ingresa tu contraseña'
+        this.cargando = false
+        return
       }
 
-      const currentUser = loginUser(this.email, this.password);
+      // 👇 ahora loginUser es async (Supabase)
+      const currentUser = await loginUser(this.email, this.password)
+
+      this.cargando = false
 
       if (currentUser) {
         if (currentUser.role === 'admin') {
-          this.$router.push({ name: 'Admin' });
+          this.$router.push({ name: 'Admin' })
         } else if (currentUser.role === 'driver') {
-          this.$router.push({ name: 'Choferes' });
+          this.$router.push({ name: 'Choferes' })
         } else if (currentUser.role === 'user') {
-          this.$router.push({ name: 'Inicio' });
+          this.$router.push({ name: 'Inicio' })
+        } else {
+          // rol desconocido
+          this.$router.push({ name: 'Inicio' })
         }
       } else {
-        this.error = 'Email o contraseña incorrectos';
+        this.error = 'Email o contraseña incorrectos'
       }
     },
 
     irARegistrarse() {
-      this.$router.push({ name: 'Register' });
-    }
-  }
+      this.$router.push({ name: 'Register' })
+    },
+  },
 }
 </script>
+
 
 <style scoped>
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;800&display=swap');
