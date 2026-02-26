@@ -176,7 +176,7 @@
 </template>
 
 <script>
-import { obtenerPortes } from "../utilidades/supabase";
+import { obtenerPortesCliente } from "../utilidades/supabase";
 import { logout } from "../utilidades/auth";
 
 export default {
@@ -276,7 +276,13 @@ export default {
     async fetchPortes() {
       this.cargando = true;
       try {
-        const datosDB = await obtenerPortes();
+        const currentUser = JSON.parse(localStorage.getItem("currentUser") || "null");
+        if (!currentUser?.id) {
+          this.portes = [];
+          return;
+        }
+
+        const datosDB = await obtenerPortesCliente(currentUser.id);
         
         // Convertimos datos de BD al formato que espera la UI
         this.portes = await Promise.all(
@@ -344,7 +350,7 @@ export default {
   created() {
     this.fetchPortes();
 
-    const user = localStorage.getItem("usuario");
+    const user = localStorage.getItem("currentUser");
     if (user) {
       this.usuario = JSON.parse(user);
     }
