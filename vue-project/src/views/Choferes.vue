@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted } from "vue";
-import { cargarPortes as cargarPortesFromStorage } from "../utilidades/calcularDistancia";
+import { obtenerPortesParaChofer, eliminarPortePorId } from "../utilidades/supabase";
 import { getCurrentUser, logout } from "../utilidades/auth";
 
 const portes = ref([]);
@@ -19,11 +19,63 @@ onMounted(() => {
 
 // Función para cargar los portes desde localStorage
 async function cargarPortes() {
-    const data = await cargarPortesFromStorage();
-    portes.value = data;
+  try {
+    const datosDB = await obtenerPortesParaChofer();
+    portes.value = await Promise.all(
+      datosDB.map(async (trip) => {
+        const distancia = calcularDistanciaCoords(
+          trip.origin_lat,
+          trip.origin_lng,
+          trip.destination_lat,
+          trip.destination_lng
+        );
+
+        return {
+          id: trip.id,
+          tipo: trip.tipo || trip.type || "porte",
+          destino: await obtenerNombreUbicacion(trip.destination_lat, trip.destination_lng),
+          origen: await obtenerNombreUbicacion(trip.origin_lat, trip.origin_lng),
+          estado: mapearEstado(trip.status),
+          fecha: trip.created_at,
+          kmTotal: distancia.toFixed(1),
+          precio: Number(trip.price) || 0,
+          pasajero_nombre: trip.client?.name || "N/A",
+          _trip: trip
+        };
+      })
+    );
+  } catch (error) {
+    console.error("Error al cargar portes:", error);
+    portes.value = [];
+  }
 }
 
 // Función para cambiar de pestaña
+function calcularDistanciaCoords(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+}
+
+async function obtenerNombreUbicacion(lat, lng) {
+  return `${lat.toFixed(3)}, ${lng.toFixed(3)}`;
+}
+
+function mapearEstado(estadoDB) {
+  const mapeo = {
+    pending: "pendiente",
+    in_progress: "en_progreso",
+    completed: "completado",
+    cancelled: "cancelado"
+  };
+  return mapeo[estadoDB] || estadoDB;
+}
+
 function cambiarTab(tab) {
   tabActiva.value = tab;
 }
@@ -34,15 +86,14 @@ function seleccionarPorte(porte) {
 }
 
 // Función para eliminar un porte
-function eliminarPorte(idPorte) {
-  const listaActualizada = portes.value.filter(porte => porte.id !== idPorte);
-  portes.value = listaActualizada;
-  localStorage.setItem("portes", JSON.stringify(listaActualizada));
-  
-  if (porteSeleccionado.value?.id === idPorte) {
-    porteSeleccionado.value = portes.value.length > 0 ? portes.value[0] : null;
+async function eliminarPorte(idPorte) {
+  const ok = await eliminarPortePorId(idPorte);
+  if (!ok) {
+    alert(`No se pudo eliminar el porte #${idPorte}.`);
+    return;
   }
-  
+
+  portes.value = portes.value.filter(porte => porte.id !== idPorte);
   alert(`Porte #${idPorte} eliminado correctamente.`);
 }
 
@@ -236,15 +287,12 @@ function mostrarMapa(latitud, longitud) {
 </template>
 
 <style scoped>
-/* Importamos la fuente Montserrat */
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;800&display=swap');
 
-/* Variables de color */
 :root {
-  --portex-green: #7EDB76; 
+  --portex-green: #7edb76;
   --portex-black: #000000;
   --portex-white: #ffffff;
-  --portex-light-gray: #f2f2f2;
 }
 
 * {
@@ -254,59 +302,56 @@ function mostrarMapa(latitud, longitud) {
 }
 
 .choferes-app {
-  font-family: 'Montserrat', sans-serif;
-  background-color: #ffffff;
-  height: 100vh;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  height: 100vh;
+  font-family: 'Montserrat', sans-serif;
+  position: relative;
+  min-height: 100vh;
+  overflow-x: hidden;
+  background: #fff;
 }
 
-/* HEADER NEGRO */
 .header-negro {
-  background-color: var(--portex-black);
-  padding: 15px 20px;
-  color: var(--portex-white);
+  text-align: center;
+  padding: 18px 0 10px;
+  background: transparent;
+  color: var(--portex-black);
 }
 
 .header-content {
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
   align-items: center;
-  max-width: 600px;
-  margin: 0 auto;
 }
 
 .logo {
-  font-size: 1.8rem;
+  font-size: 1.4rem;
   font-weight: 800;
-  letter-spacing: 2px;
+  letter-spacing: 1px;
 }
 
-/* MAIN CONTENT */
 .main-content {
   flex: 1;
   overflow-y: auto;
-  padding-bottom: 70px;
+  padding: 20px;
+  padding-bottom: 95px;
 }
 
-/* VISTA MAPA */
 .section-mapa {
-  height: 100%;
-  width: 100%;
-  display: flex;
+  height: calc(100vh - 185px);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
 }
 
 .mapa-container-full {
   width: 100%;
   height: 100%;
-  border-radius: 0;
 }
 
-/* VISTA PORTES */
 .section-portes {
-  height: 100%;
-  padding: 15px;
+  min-height: calc(100vh - 220px);
 }
 
 .portes-lista {
@@ -316,359 +361,97 @@ function mostrarMapa(latitud, longitud) {
 }
 
 /* VISTA EN CAMINO */
-.section-en-camino,
-.section-activos {
-  height: 100%;
-}
-
-.contenedor-en-camino {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  padding: 20px;
-}
-
-/* MAPA */
-.mapa-container {
-  position: relative;
-  height: 200px;
-  background: linear-gradient(135deg, #e0e0e0 0%, #f5f5f5 100%);
-  border-radius: 15px;
-  margin-bottom: 20px;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.9rem;
-  color: #666;
-  text-align: center;
-  padding: 20px;
-}
-
-.placeholder-mapa {
-  text-align: center;
-}
-
-.mapa-controls {
-  position: absolute;
-  bottom: 10px;
-  right: 10px;
-}
-
-.control-btn {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background-color: var(--portex-black);
-  color: var(--portex-white);
-  border: none;
-  font-size: 1.2rem;
-  cursor: pointer;
-}
-
-/* UBICACIÓN INFO */
-.ubicacion-info {
-  background-color: #f9f9f9;
-  padding: 15px;
-  border-radius: 10px;
-  margin-bottom: 20px;
-}
-
-.ubicacion-item {
-  display: flex;
-  gap: 15px;
-  align-items: flex-start;
-}
-
-.ubicacion-marker {
-  font-size: 1.5rem;
-}
-
-.ubicacion-text {
-  flex: 1;
-}
-
-.ubicacion-nombre {
-  font-weight: 700;
-  font-size: 0.95rem;
-  color: var(--portex-black);
-  margin-bottom: 5px;
-}
-
-.tiempo-estimado {
-  font-size: 0.75rem;
-  color: #888;
-  font-weight: 600;
-}
-
-/* CONDUCTOR INFO */
-.conductor-info {
-  display: flex;
-  gap: 15px;
-  align-items: center;
-  padding: 15px;
-  background-color: #f9f9f9;
-  border-radius: 10px;
-  margin-bottom: 20px;
-}
-
-.conductor-avatar {
-  width: 60px;
-  height: 60px;
-  background-color: #ddd;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.8rem;
-  flex-shrink: 0;
-}
-
-.conductor-details {
-  flex: 1;
-}
-
-.conductor-details h4 {
-  font-size: 1rem;
-  font-weight: 700;
-  margin-bottom: 3px;
-}
-
-.conductor-details p {
-  font-size: 0.8rem;
-  color: #666;
-}
-
-.conductor-placa {
-  font-weight: 600;
-  color: var(--portex-black);
-}
-
-.conductor-actions {
-  display: flex;
-  gap: 10px;
-}
-
-.action-btn {
-  width: 35px;
-  height: 35px;
-  border-radius: 50%;
-  background-color: var(--portex-green);
-  border: none;
-  cursor: pointer;
-  font-size: 1.1rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* BOTÓN PORTES DISPONIBLES */
-.btn-portes-disponibles {
-  width: 100%;
-  padding: 15px;
-  background-color: var(--portex-green);
-  border: 2px solid var(--portex-black);
-  border-radius: 25px;
-  font-family: 'Montserrat', sans-serif;
-  font-weight: 700;
-  font-size: 0.9rem;
-  text-transform: uppercase;
-  color: var(--portex-black);
-  cursor: pointer;
-}
-
-/* LISTA DE PORTES ACTIVOS */
 .portes-lista {
   display: flex;
   flex-direction: column;
   gap: 15px;
-  padding: 15px;
+  padding: 0;
 }
 
-.porte-item {
-  background-color: var(--portex-white);
-  border: 2px solid #e0e0e0;
-  border-radius: 15px;
-  padding: 15px;
-  cursor: pointer;
-  transition: all 0.3s ease;
+.subtitle {
+  margin-bottom: 15px;
+  font-weight: 700;
 }
 
-.porte-item:hover,
-.porte-item.seleccionado {
-  border-color: var(--portex-green);
-  box-shadow: 0 4px 12px rgba(126, 219, 118, 0.2);
+.porte-card {
+  background: white;
+  border-radius: 18px;
+  padding: 18px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+  border-left: 5px solid #7edb76;
+  transition: transform 0.2s ease;
 }
 
-/* PORTE HEADER */
+.porte-card:hover {
+  transform: translateY(-3px);
+}
+
+.card-header,
 .porte-header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 12px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #e0e0e0;
-}
-
-.porte-ubicacion {
-  flex: 1;
-}
-
-.ubicacion-texto {
-  font-weight: 700;
-  font-size: 0.95rem;
-  color: var(--portex-black);
-  margin-bottom: 3px;
-}
-
-.ubicacion-ciudad {
-  font-size: 0.75rem;
-  color: #888;
-}
-
-.porte-precio {
-  text-align: right;
-}
-
-.precio-monto {
-  font-weight: 800;
-  font-size: 1.2rem;
-  color: var(--portex-black);
-  margin-bottom: 2px;
-}
-
-.precio-tarifa {
-  font-size: 0.7rem;
-  color: #999;
-}
-
-/* PORTE CONDUCTOR */
-.porte-conductor {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  margin-bottom: 12px;
-  padding: 10px;
-  background-color: #f9f9f9;
-  border-radius: 10px;
-}
-
-.conductor-mini-avatar {
-  width: 45px;
-  height: 45px;
-  background-color: #e0e0e0;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.4rem;
-  flex-shrink: 0;
-}
-
-.conductor-mini-info {
-  flex: 1;
-}
-
-.conductor-nombre {
-  font-weight: 700;
-  font-size: 0.85rem;
-  margin-bottom: 2px;
-}
-
-.conductor-vehiculo {
-  font-size: 0.75rem;
-  color: #666;
-}
-
-.data-badge {
-  background-color: var(--portex-green);
-  padding: 4px 8px;
-  border-radius: 20px;
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: var(--portex-black);
-}
-
-/* PORTE FOOTER */
-.porte-footer {
-  display: flex;
-  justify-content: space-between;
   align-items: center;
   margin-bottom: 10px;
-  padding: 10px 0;
+  border-bottom: 1px solid #ececec;
+  padding-bottom: 10px;
 }
 
-.estado-check {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.checkmark {
-  color: var(--portex-green);
-  font-weight: bold;
-}
-
-.estado-texto {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--portex-green);
-}
-
-.distancia-km {
-  font-weight: 700;
-  font-size: 0.85rem;
-  color: var(--portex-black);
-}
-
-/* PORTE DESTINO */
 .porte-destino {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  font-weight: 700;
+}
+
+.estado-tag {
   font-size: 0.8rem;
-  color: #666;
-  margin-bottom: 10px;
-  padding: 8px;
-  background-color: #f9f9f9;
-  border-radius: 8px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 20px;
+  text-transform: capitalize;
 }
 
-.destino-pin {
-  font-size: 1rem;
+.estado-tag.pendiente {
+  background: #fff3cd;
+  color: #856404;
 }
 
-.destino-nombre {
-  font-weight: 600;
-  flex: 1;
+.estado-tag.completado {
+  background: #d4edda;
+  color: #155724;
 }
 
-.destino-coordenadas {
-  font-size: 0.7rem;
-  color: #999;
+.estado-tag.cancelado {
+  background: #f8d7da;
+  color: #721c24;
 }
 
-/* BOTÓN ELIMINAR */
+.card-body p {
+  margin: 5px 0;
+  color: #444;
+}
+
+.precio-valor {
+  font-weight: 700;
+}
+
 .eliminar-btn {
   width: 100%;
-  padding: 8px;
-  background-color: #FF6B6B;
-  border: 1px solid #FF6B6B;
+  margin-top: 10px;
+  padding: 10px;
+  background-color: #ff6b6b;
+  border: none;
   border-radius: 8px;
   font-family: 'Montserrat', sans-serif;
   font-weight: 600;
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   text-transform: uppercase;
-  color: var(--portex-white);
+  color: #fff;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: 0.2s ease;
 }
 
 .eliminar-btn:hover {
-  opacity: 0.8;
+  transform: scale(1.01);
 }
 
-/* MENSAJE VACÍO */
 .mensaje-vacio {
   padding: 40px;
   text-align: center;
@@ -686,7 +469,6 @@ function mostrarMapa(latitud, longitud) {
   margin-top: 10px;
 }
 
-/* BOTTOM NAVIGATION */
 .bottom-nav {
   position: fixed;
   bottom: 0;
@@ -715,7 +497,7 @@ function mostrarMapa(latitud, longitud) {
   cursor: pointer;
   text-align: center;
   text-transform: uppercase;
-  transition: all 0.3s ease;
+  transition: color 0.3s ease;
 }
 
 .nav-btn.active {
@@ -726,12 +508,11 @@ function mostrarMapa(latitud, longitud) {
   color: var(--portex-black);
 }
 
-/* VISTA CUENTA */
 .section-cuenta {
-  height: 100%;
-  padding: 20px;
+  min-height: calc(100vh - 220px);
+  padding: 5px 0 0;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
 }
 
@@ -742,7 +523,7 @@ function mostrarMapa(latitud, longitud) {
 }
 
 .cuenta-header {
-  margin-bottom: 30px;
+  margin-bottom: 20px;
 }
 
 .cuenta-avatar {
@@ -828,7 +609,15 @@ function mostrarMapa(latitud, longitud) {
   transform: translateY(-2px);
 }
 
-/* Responsivo */
 @media (max-width: 768px) {
+  .main-content {
+    padding: 15px;
+    padding-bottom: 90px;
+  }
+
+  .logo {
+    font-size: 1.2rem;
+  }
 }
 </style>
+
