@@ -13,20 +13,24 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, computed, watch } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import { getCurrentUser } from '../utilidades/auth.js'
 
 const router = useRouter()
+const route = useRoute()
 const menuAbierto = ref(false)
 const usuario = ref(null)
 
-onMounted(() => {
-  // leer siempre desde localStorage
+watch(() => route.fullPath, () => {
+  // refrescar usuario al navegar (ej: login -> admin/inicio)
   usuario.value = getCurrentUser()
-})
+}, { immediate: true })
 
-const isAdmin = computed(() => usuario.value?.role === 'admin')
+const isAdmin = computed(() => {
+  const role = usuario.value?.profiles?.role ?? usuario.value?.role
+  return role === 'admin'
+})
 
 function toggleMenu() {
   menuAbierto.value = !menuAbierto.value

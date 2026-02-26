@@ -28,10 +28,21 @@ export async function loginUser(email, password) {
     console.error('Error cargando perfil:', profileError.message)
   }
 
+  const previousUser = getCurrentUser()
+  const resolvedRole = profile?.role ?? previousUser?.role ?? 'user'
+
+  if (!profile?.role) {
+    console.warn('loginUser: profile.role no disponible, usando fallback role=', resolvedRole, {
+      userId: user.id,
+      profile,
+      profileError: profileError?.message || null
+    })
+  }
+
   const userData = {
     id: user.id,                         // UUID real de Supabase
     email: user.email,
-    role: profile?.role || 'user',       // ahora toma el rol real
+    role: resolvedRole,
     name: profile?.name || user.user_metadata?.name || user.email,
   }
 
