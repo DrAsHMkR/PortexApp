@@ -105,10 +105,12 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
 import { cargarPortes as cargarPortesFromStorage } from '../utilidades/calcularDistancia'
+import { useRouter } from 'vue-router'
 import { logout } from '../utilidades/auth'
 // import { supabase } from '@/lib/supabase' // Descomentar cuando se integre Supabase
 
 // datos de ejemplo (después los conectás a Supabase)
+const router = useRouter()
 const users = ref([])
 const driversOnline = ref([])
 const activeTrips = ref([])
@@ -197,9 +199,9 @@ onMounted(async () => {
 })
 
 // Función para cerrar sesión
-const cerrarSesion = () => {
-  logout()
-  window.location.href = '/login'
+const cerrarSesion = async () => {
+  await logout()
+  router.replace({ name: "Login" });
 }
 </script>
 

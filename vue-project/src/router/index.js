@@ -33,7 +33,7 @@ const routes = [
     path: "/choferes",
     name: "Choferes", 
     component: Choferes,
-    meta: { requiresAuth: true, roles: ['driver'] }
+    meta: { requiresAuth: true, roles: ['driver', 'admin'] }
   },
   {
     path: "/calculo",
@@ -52,7 +52,7 @@ const routes = [
     path: "/inicio",
     name: "Inicio",
     component: Inicio,
-    meta: { requiresAuth: true, roles: ['user'] }
+    meta: { requiresAuth: true, roles: ['user', 'admin'] }
   },
   {
     path: "/:pathMatch(.*)*",
