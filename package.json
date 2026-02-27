@@ -1,4 +1,10 @@
 {
+  "private": true,
+  "scripts": {
+    "build": "npm --prefix vue-project install && npm --prefix vue-project run build",
+    "dev": "npm --prefix vue-project run dev",
+    "preview": "npm --prefix vue-project run preview"
+  },
   "dependencies": {
     "leaflet": "^1.9.4"
   }
