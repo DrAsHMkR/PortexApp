@@ -1,5 +1,12 @@
 {
   "dependencies": {
     "leaflet": "^1.9.4"
+  },
+  "devDependencies": {
+    "wrangler": "^4.69.0"
+  },
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "preview": "wrangler dev"
   }
 }
