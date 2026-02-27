@@ -432,7 +432,7 @@ onUnmounted(() => {
     <template v-else>
       <div class="info-panel">
         <p><strong>Porte:</strong> {{ porte?.id }}</p>
-        <p><strong>Estado:</strong> {{ estado }}</p>
+        <p><strong>Estado:</strong> <span :class="['badge', estado]">{{ estado }}</span> </p>
         <p><strong>Origen:</strong> {{ fmtCoord(porte?.origin_lat, porte?.origin_lng) }}</p>
         <p><strong>Destino:</strong> {{ fmtCoord(porte?.destination_lat, porte?.destination_lng) }}</p>
         <p><strong>Chofer:</strong> {{ choferLatLng ? fmtCoord(choferLatLng.lat, choferLatLng.lng) : "Sin posicion" }}</p>
@@ -444,61 +444,102 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+
 .rastreo-page {
-  min-height: 100vh;
-  background: #f7f8fa;
-  padding: 16px;
+  position: relative;
+  height: 100vh;
+  background: #f4f6f9;
   font-family: "Montserrat", sans-serif;
+  overflow: hidden;
 }
 
+/* HEADER */
 .rastreo-header {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  right: 16px;
+  z-index: 20;
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 12px;
 }
 
 .rastreo-header h1 {
-  font-size: 1.1rem;
+  font-size: 1rem;
   margin: 0;
+  background: white;
+  padding: 10px 14px;
+  border-radius: 20px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
 }
 
 .volver-btn {
-  border: 1px solid #c6c8ce;
   background: white;
-  border-radius: 8px;
-  padding: 8px 10px;
+  border: none;
+  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  font-weight: bold;
   cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  transition: 0.2s ease;
 }
 
+.volver-btn:active {
+  transform: scale(0.9);
+}
+
+/* MAPA FULLSCREEN*/ 
+.mapa {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* PANEL INFERIOR FLOTANTE*/ 
 .info-panel {
+  position: absolute;
+  bottom: 20px;
+  left: 16px;
+  right: 16px;
   background: white;
-  border-radius: 12px;
-  padding: 12px;
-  margin-bottom: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+  z-index: 15;
+  backdrop-filter: blur(6px);
+  animation: slideUp 0.4s ease;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(30px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
 }
 
 .info-panel p {
   margin: 6px 0;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
 }
 
-.mapa {
-  width: 100%;
-  height: calc(100vh - 250px);
-  min-height: 360px;
-  background: #e9edf2;
-  border-radius: 12px;
+/* ESTADO DESTACADO */
+.info-panel p:nth-child(2) {
+  font-weight: 700;
+  color: #1f78ff;
 }
 
+/* BOXES */
 .estado-box {
+  margin-top: 80px;
   background: white;
-  border-radius: 12px;
-  padding: 12px;
+  border-radius: 14px;
+  padding: 16px;
+  text-align: center;
 }
 
 .estado-box.error {
   color: #b00020;
-}
+} 
+
 </style>

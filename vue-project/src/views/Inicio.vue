@@ -23,7 +23,7 @@
             <div v-for="porte in portes" :key="porte.id" class="porte-card" @click="abrirPorte(porte)">
               <div class="porte-header">
                 <span class="porte-destino">📍 {{ porte.destino }}</span>
-                <span class="porte-estado" :class="porte.estado">{{ porte.estado === 'en_progreso' ? 'En camino 🚛' : porte.estado }}</span>
+                <span class="porte-estado" :class="porte.estado">{{ porte.estado === 'en_progreso' ? 'En camino' : porte.estado }}</span>
               </div>
               <div class="porte-info">
                 <p>🕒 {{ formatearFecha(porte.fecha) }}</p>
@@ -376,19 +376,27 @@ export default {
 
 <style scoped>
 
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:active {
+  transform: scale(0.96);
+}
+
 /*Boton de rastreo*/
 .rastrear-btn {
   width: 100%;
   margin-top: 15px;
-  padding: 12px;
+  padding: 14px;
   border: none;
   border-radius: 30px;
-  font-weight: 700;
-  background-color: #7EDB76;
-  color: black;
+  font-weight: 800;
+  background: linear-gradient(135deg, #7EDB76, #5ccf63);
+  color: white;
   cursor: pointer;
-  transition: all 0.3s ease;
-  animation: aparecer 0.3s ease;
+  transition: all 0.25s ease;
+  box-shadow: 0 6px 15px rgba(126,219,118,0.4);
 }
 
 @keyframes aparecer {
@@ -403,7 +411,8 @@ export default {
 }
 
 .rastrear-btn:hover {
-  transform: scale(1.02);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 20px rgba(126,219,118,0.6);
 }
 
 
@@ -446,8 +455,10 @@ export default {
 }
 
 .title {
-  font-size: 1rem;
-  font-weight: 800;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #444;
 }
 
 .contenido {
@@ -476,6 +487,8 @@ export default {
   align-items: center;
   border-top: 1px solid #eee;
   z-index: 100;
+  backdrop-filter: blur(8px);
+  background: rgba(255,255,255,0.9);
 }
 
 .bottom-nav {
@@ -834,15 +847,16 @@ export default {
 
 .porte-card {
   background: white;
-  border-radius: 18px;
+  border-radius: 20px;
   padding: 18px;
-  box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.06);
   border-left: 5px solid #7EDB76;
-  transition: transform 0.2s ease;
+  transition: all 0.25s ease;
 }
 
 .porte-card:hover {
-  transform: translateY(-3px);
+  transform: translateY(-4px);
+  box-shadow: 0 12px 30px rgba(0,0,0,0.1);
 }
 
 .porte-header {
@@ -867,11 +881,51 @@ export default {
 .porte-estado.pendiente {
   background: #fff3cd;
   color: #856404;
+  position: relative;
+  overflow: hidden;
+}
+
+.porte-estado.pendiente::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    120deg,
+    transparent 0%,
+    rgba(130, 98, 2, 0.25) 50%,
+    transparent 100%
+  );
+  animation: shimmer 2s infinite;
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
 }
 
 .porte-estado.en_progreso {
-  background: #cce5ff;
-  color: #004085;
+  background: #e6f4ff;
+  color: #0077ff;
+  position: relative;
+  overflow: hidden;
+}
+
+.porte-estado.en_progreso::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    120deg,
+    transparent 0%,
+    rgba(0,119,255,0.25) 50%,
+    transparent 100%
+  );
+  animation: shimmer 2s infinite;
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
 }
 
 .porte-estado.completado {
@@ -879,9 +933,45 @@ export default {
   color: #155724;
 }
 
+.porte-estado.completado::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    120deg,
+    transparent 0%,
+    rgba(27, 109, 34, 0.25) 50%,
+    transparent 100%
+  );
+  animation: shimmer 2s infinite;
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
 .porte-estado.cancelado {
   background: #f8d7da;
   color: #721c24;
+}
+
+.porte-estado.cancelado::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    120deg,
+    transparent 0%,
+    rgba(109, 18, 18, 0.25) 50%,
+    transparent 100%
+  );
+  animation: shimmer 2s infinite;
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
 }
 
 /*Modal del porte*/
