@@ -14,10 +14,7 @@ const destino = route.query.destino || "";
 
 // 🔹 Datos desde Home
 const kmTrayecto = parseFloat(route.query.km) || 0;
-const tipoVehiculo = route.query.tipo || "M";
-const origenAddress = route.query.origen || "";
-const destinoAddress = route.query.destino || "";
-const contenido = route.query.queEnvia || "";
+const tipoVehiculo = route.query.tipo || "M"; // M por defecto
 
 // 🔹 Simulación KM desde el camión al origen (editable)
 const kmCamionAOrigen = ref(12); 

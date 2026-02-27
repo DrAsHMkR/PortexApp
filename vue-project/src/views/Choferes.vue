@@ -12,12 +12,14 @@ const router = useRouter();
 let map = null;
 let marcadorActual = null;
 
-onMounted(async () => {
+onMounted(() => {
+  // Obtener los portes guardados al cargar
   cargarPortes();
-  usuario.value = await getCurrentUser();
+  // Obtener datos del usuario actual
+  usuario.value = getCurrentUser();
 });
 
-// carga los trips asignados al chofer autenticado
+// Función para cargar los portes desde localStorage
 async function cargarPortes() {
   try {
     const datosDB = await obtenerPortesParaChofer();
@@ -120,8 +122,9 @@ function formatearDistancia(km) {
 }
 
 // Función para cerrar sesión
-async function cerrarSesion() {
-  await logout();
+function cerrarSesion() {
+  logout();
+  // Redirigir al login
   window.location.href = '/login';
 }
 
@@ -216,17 +219,17 @@ function mostrarMapa(latitud, longitud) {
             class="porte-card"
           >
             <div class="card-header">
-              <h3>Porte ({{ porte.vehicle_type }})</h3>
-              <span :class="['estado-tag', porte.status]">{{ porte.status.toUpperCase() }}</span>
+              <h3>Porte #{{ porte.id }} ({{ porte.tipo }})</h3>
+              <span :class="['estado-tag', porte.estado]">{{ porte.estado.toUpperCase() }}</span>
             </div>
             
             <div class="card-body">
-              <p><strong>Origen:</strong> {{ porte.origin_address || 'N/A' }}</p>
-              <p><strong>Destino:</strong> {{ porte.destination_address || 'N/A' }}</p>
-              <p><strong>Distancia Total:</strong> {{ formatearDistancia(porte.km_total) }}</p>
-              <p class="precio"><strong>Precio:</strong> <span class="precio-valor">€{{ porte.price }}</span></p>
-              <p><strong>Fecha Solicitud:</strong> {{ new Date(porte.created_at).toLocaleDateString() }}</p>
-              <p><strong>Cliente:</strong> {{ porte.profiles?.name || 'N/A' }}</p>
+              <p><strong>Origen:</strong> {{ porte.origen }}</p>
+              <p><strong>Destino:</strong> {{ porte.destino }}</p>
+              <p><strong>Distancia Total:</strong> {{ formatearDistancia(porte.kmTotal) }}</p>
+              <p class="precio"><strong>Precio:</strong> <span class="precio-valor">${{ porte.precio }}</span></p>
+              <p><strong>Fecha Solicitud:</strong> {{ new Date(porte.fecha).toLocaleDateString() }}</p>
+              <p><strong>Cliente:</strong> {{ porte.pasajero_nombre || 'N/A' }}</p>
             </div>
             
             <button 

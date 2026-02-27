@@ -1,8 +1,6 @@
-import { supabase } from '../supabase'
-
 export async function calcularDistancia(origen, destino) {
   return new Promise((resolve, reject) => {
-    const service = new google.maps.DistanceMatrixService()
+    const service = new google.maps.DistanceMatrixService();
 
     service.getDistanceMatrix(
       {
@@ -13,48 +11,27 @@ export async function calcularDistancia(origen, destino) {
       },
       (response, status) => {
         if (status !== "OK") {
-          reject("Error al calcular distancia")
-          return
+          reject("Error al calcular distancia");
+          return;
         }
-        const distancia = response.rows[0].elements[0].distance.value
-        resolve(distancia / 1000)
+
+        const distancia = response.rows[0].elements[0].distance.value; // metros
+        resolve(distancia / 1000); // km
       }
-    )
-  })
+    );
+  });
+}
+
+export async function getPortes() {
+  // Simulación de datos de portes
+  return [
+    { id: 1, destino: "Madrid", fecha: "2026-02-20", estado: "En curso" },
+    { id: 2, destino: "Barcelona", fecha: "2026-02-22", estado: "Pendiente" },
+    { id: 3, destino: "Valencia", fecha: "2026-02-25", estado: "Completado" },
+  ];
 }
 
 export async function cargarPortes() {
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return []
-
-  const { data, error } = await supabase
-    .from('trips')
-    .select('*')
-    .eq('client_id', user.id)
-    .order('created_at', { ascending: false })
-
-  if (error) {
-    console.error('Error al cargar portes:', error)
-    return []
-  }
-
-  return data || []
-}
-
-export async function cargarPortesChofer() {
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return []
-
-  const { data, error } = await supabase
-    .from('trips')
-    .select('*, profiles!client_id(name)')
-    .eq('driver_id', user.id)
-    .order('created_at', { ascending: false })
-
-  if (error) {
-    console.error('Error al cargar portes del chofer:', error)
-    return []
-  }
-
-  return data || []
+  const data = JSON.parse(localStorage.getItem("portes") || "[]");
+  return data;
 }
