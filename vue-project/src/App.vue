@@ -1,20 +1,10 @@
 <template>
-  <router-view />
-  <ToastContainer />
+  <div id="app">
+    <router-view />
+    <AdminBubble />
+  </div>
 </template>
 
 <script setup>
-import ToastContainer from './components/ToastContainer.vue'
+import AdminBubble from './components/AdminBubble.vue'
 </script>
-
-<style>
-*, *::before, *::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-html, body, #app {
-  height: 100%;
-}
-</style>

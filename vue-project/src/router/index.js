@@ -7,6 +7,7 @@ import Inicio from "../views/Inicio.vue";
 import Presupuesto from "../views/Presupuesto.vue";
 import Calculo from "../views/Calculo.vue";
 import Choferes from "../views/Choferes.vue";
+import Rastreo from "../views/Rastreo.vue";
 import Admin from "../views/Admin.vue";
 import Login from "../views/Login.vue";
 import Register from "../views/Register.vue";
@@ -14,8 +15,17 @@ import Register from "../views/Register.vue";
 const routes = [
 
   {
-    path: "/",
-    redirect: "/login"
+    path: "/rastreo",
+    name: "Rastreo",
+    component: Rastreo,
+    props: true,
+    
+  },
+
+  {
+    path: "/register",
+    name: "Register",
+    component: Register    
   },
   {
     path: "/login",
@@ -40,6 +50,18 @@ const routes = [
     meta: { requiresAuth: true }
   },
   {
+    path: "/choferes",
+    name: "Choferes", 
+    component: Choferes,
+    meta: { requiresAuth: true, roles: ['driver', 'admin'] }
+  },
+  {
+    path: "/rastreo/:id",
+    name: "Rastreo",
+    component: Rastreo,
+    meta: { requiresAuth: true }
+  },
+  {
     path: "/calculo",
     name: RouteName.CALCULO,
     component: Calculo,
@@ -53,10 +75,10 @@ const routes = [
     meta: { requiresAuth: true, roles: [UserRole.DRIVER] }
   },
   {
-    path: "/admin",
-    name: RouteName.ADMIN,
-    component: Admin,
-    meta: { requiresAuth: true, roles: [UserRole.ADMIN] }
+    path: "/inicio",
+    name: "Inicio",
+    component: Inicio,
+    meta: { requiresAuth: true, roles: ['user', 'admin'] }
   },
   {
     path: "/:pathMatch(.*)*",

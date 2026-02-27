@@ -9,19 +9,21 @@
     <div class="form-wrapper">
       <div class="input-group">
         <label class="input-label">Email</label>
-        <input v-model="email" type="email" class="styled-input" placeholder="Introduce tu email" @keyup.enter="iniciarSesion" />
+        <input v-model="email" type="email" class="styled-input" placeholder="Introduce tu email" @keyup.enter="irAInicio" />
       </div>
 
       <div class="input-group">
         <label class="input-label">Contraseña</label>
         <div class="password-wrapper">
-          <input :type="mostrarPassword ? 'text' : 'password'" v-model="password" class="styled-input" placeholder="Introduce tu contraseña" @keyup.enter="iniciarSesion" />
+          <input :type="mostrarPassword ? 'text' : 'password'" v-model="password" class="styled-input" placeholder="Introduce tu contraseña" @keyup.enter="irAInicio" />
           <button type="button" class="toggle-password" @click="mostrarPassword = !mostrarPassword">👁</button>
         </div>
       </div>
 
-      <button class="primary-button" :disabled="cargando" @click="iniciarSesion">
-        {{ cargando ? 'Ingresando...' : 'Iniciar Sesión' }}
+      <div v-if="error" class="error-message">{{ error }}</div>
+
+      <button class="primary-button" @click="login">
+        Iniciar Sesión
       </button>
 
       <button class="secondary-button" @click="irARegistrarse">
@@ -42,62 +44,67 @@
   </div>
 </template>
 
-<script setup>
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+<script>
 import { loginUser } from '../utilidades/auth.js'
-import { useToast } from '../composables/useToast.js'
-import { RouteName, RoleDefaultRoute } from '../utilidades/constantes.js'
 
-const router = useRouter()
-const { error: toastError, exito: toastExito } = useToast()
+export default {
+  name: 'PortexHome',
 
-const email = ref('')
-const password = ref('')
-const mostrarPassword = ref(false)
-const cargando = ref(false)
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-async function iniciarSesion() {
-  const emailVal = email.value.trim()
-  const passVal = password.value.trim()
-
-  const validaciones = [
-    { falla: !emailVal && !passVal,          mensaje: 'Completá tu email y contraseña para continuar.' },
-    { falla: !emailVal,                       mensaje: 'Ingresá tu email para continuar.' },
-    { falla: !EMAIL_REGEX.test(emailVal),     mensaje: 'El formato del email no es válido.' },
-    { falla: !passVal,                        mensaje: 'Ingresá tu contraseña para continuar.' },
-    { falla: passVal.length < 6,             mensaje: 'La contraseña debe tener al menos 6 caracteres.' },
-  ]
-
-  const error = validaciones.find(v => v.falla)
-  if (error) {
-    toastError(error.mensaje)
-    return
-  }
-
-  cargando.value = true
-  try {
-    const user = await loginUser(emailVal, password.value)
-    if (!user) {
-      toastError('El email o la contraseña son incorrectos.')
-      return
+  data() {
+    return {
+      email: '',
+      password: '',
+      mostrarPassword: false,
+      error: '',
+      cargando: false,
     }
-    toastExito(`¡Bienvenido, ${user.name}!`)
-    const destino = RoleDefaultRoute[user.role] || RouteName.LOGIN
-    setTimeout(() => router.push({ name: destino }), 800)
-  } catch {
-    toastError('Error de conexión. Intentá de nuevo.')
-  } finally {
-    cargando.value = false
-  }
-}
+  },
 
-function irARegistrarse() {
-  router.push({ name: RouteName.REGISTER })
+  methods: {
+    async login() {
+      this.error = ''
+      this.cargando = true
+
+      if (!this.email.trim()) {
+        this.error = 'Por favor ingresa tu email'
+        this.cargando = false
+        return
+      }
+
+      if (!this.password.trim()) {
+        this.error = 'Por favor ingresa tu contraseña'
+        this.cargando = false
+        return
+      }
+
+      // 👇 ahora loginUser es async (Supabase)
+      const currentUser = await loginUser(this.email, this.password)
+
+      this.cargando = false
+
+      if (currentUser) {
+        if (currentUser.role === 'admin') {
+          this.$router.push({ name: 'Admin' })
+        } else if (currentUser.role === 'driver') {
+          this.$router.push({ name: 'Choferes' })
+        } else if (currentUser.role === 'user') {
+          this.$router.push({ name: 'Inicio' })
+        } else {
+          // rol desconocido
+          this.$router.push({ name: 'Inicio' })
+        }
+      } else {
+        this.error = 'Email o contraseña incorrectos'
+      }
+    },
+
+    irARegistrarse() {
+      this.$router.push({ name: 'Register' })
+    },
+  },
 }
 </script>
+
 
 <style scoped>
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;800&display=swap');
@@ -113,9 +120,10 @@ function irARegistrarse() {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  height: 100vh;
+  justify-content: flex-start;
+  min-height: 100vh;
   background-color: white;
+  padding-top: 40px;
   position: relative;
   overflow: hidden;
 }
@@ -186,6 +194,16 @@ function irARegistrarse() {
   border: none;
   cursor: pointer;
   font-size: 1rem;
+}
+
+.error-message {
+  background-color: #ff6b6b;
+  color: white;
+  padding: 10px 15px;
+  border-radius: 5px;
+  margin-bottom: 15px;
+  text-align: center;
+  font-weight: 600;
 }
 
 .primary-button {

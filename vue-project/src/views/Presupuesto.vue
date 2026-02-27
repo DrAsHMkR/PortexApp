@@ -104,8 +104,7 @@ function calcularPresupuesto() {
             km,
             tipo: selected.value,
             origen: origen.value,
-            destino: destino.value,
-            queEnvia: camionCompleto.value ? "Camión completo" : queEnvia.value,
+            destino: destino.value
           },
         });
       } else {
@@ -198,6 +197,47 @@ function calcularPresupuesto() {
 
     </div>
   </div>
+
+  <div>
+    <label class="labelDestino">Destino</label>
+    <input 
+      ref="inputDestinoRef" 
+      v-model="destino" 
+      type="text" 
+      placeholder="Indica el destino" 
+    />
+  </div>
+<div class="porte">
+  <h2 class="quePorta">¿Qué vas a enviar?</h2>
+
+  <input
+    type="text"
+    v-model="queEnvia"
+    :disabled="camionCompleto"
+    placeholder="Indica el contenido"
+  />
+
+  <button
+    class="camionCompletoBtn"
+    @click="toggleCamionCompleto"
+    :class="{ activo: camionCompleto }"
+  >
+    Camión completo
+  </button>
+</div>
+
+<div class="calcularPresupuestoDiv">
+  <button
+    class="calcularPresupuestoBtn"
+    @click="calcularPresupuesto"
+    :disabled="!puedeCalcular"
+  >
+    Calcular Presupuesto
+  </button>
+</div>
+
+
+
 </template>
 
 
