@@ -1,7 +1,7 @@
 {
   "private": true,
   "scripts": {
-    "build": "npm --prefix vue-project install && npm --prefix vue-project run build",
+    "build": "npm --prefix vue-project install && npm --prefix vue-project run build -- --outDir ../dist",
     "dev": "npm --prefix vue-project run dev",
     "preview": "npm --prefix vue-project run preview"
   },
