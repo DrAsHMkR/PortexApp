@@ -173,8 +173,8 @@
 
     <div class="burbujaDeContacto">
       <div class="menuContacto" :class="{ open: mostrarContacto}">
-        <a href="tel:+34912345678">📞 Llamar</a>
-        <a href="https://wa.me/34912345678">💬 WhatsApp</a>
+        <a href="tel:+34670424679">📞 Llamar</a>
+        <a href="https://wa.me/34670424679?text=Hola%20tengo%20una%20consulta">💬 WhatsApp</a>
       </div>
 
       <button class="botonContacto" @click.stop="mostrarContacto = !mostrarContacto">💬</button>
