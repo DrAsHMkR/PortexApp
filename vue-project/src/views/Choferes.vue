@@ -129,6 +129,11 @@ async function aceptarPorte(porte) {
   router.push({ name: "Rastreo", params: { id: porte.id } });
 }
 
+function abrirRastreo(porte) {
+  if (!porte?.id) return;
+  router.push({ name: "Rastreo", params: { id: porte.id } });
+}
+
 // Función para formatear la distancia
 function formatearDistancia(km) {
   const distancia = parseFloat(km);
@@ -255,6 +260,14 @@ function mostrarMapa(latitud, longitud) {
               @click="aceptarPorte(porte)"
             >
               Aceptar porte
+            </button>
+
+            <button
+              v-if="porte.estado === 'en_progreso'"
+              class="aceptar-btn"
+              @click="abrirRastreo(porte)"
+            >
+              Volver al rastreo
             </button>
 
             <button 

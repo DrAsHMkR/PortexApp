@@ -29,7 +29,7 @@
         <p class="stat-value">{{ trips.length }}</p>
       </article>
       <article class="stat-card">
-        <p class="stat-label">Facturacion visible</p>
+        <p class="stat-label">Facturacion del mes</p>
         <p class="stat-value">{{ formatCurrency(totalRevenue) }}</p>
       </article>
     </section>
@@ -241,7 +241,16 @@ const completedTripsByMonth = computed(() => {
 })
 
 const totalRevenue = computed(() => {
-  return trips.value.reduce((sum, trip) => sum + Number(trip.precio || 0), 0)
+  const now = new Date()
+  const currentYear = now.getFullYear()
+  const currentMonth = now.getMonth()
+
+  return trips.value.reduce((sum, trip) => {
+    const tripDate = new Date(trip.fecha)
+    if (Number.isNaN(tripDate.getTime())) return sum
+    if (tripDate.getFullYear() !== currentYear || tripDate.getMonth() !== currentMonth) return sum
+    return sum + Number(trip.precio || 0)
+  }, 0)
 })
 
 const formatDate = (value) => {
