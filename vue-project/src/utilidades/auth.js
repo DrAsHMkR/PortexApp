@@ -46,8 +46,6 @@ export async function loginUser(email, password) {
     name: profile?.name || user.user_metadata?.name || user.email,
   }
 
-  console.log('DEBUG loginUser userData:', userData)
-
   localStorage.setItem('currentUser', JSON.stringify(userData))
   return userData
 }
@@ -96,6 +94,7 @@ export function isAuthenticated() {
 export function getRouteByRole(role) {
   const roleRoutes = {
     user: '/inicio',
+    client: '/inicio',
     driver: '/choferes',
     admin: '/admin',
   }

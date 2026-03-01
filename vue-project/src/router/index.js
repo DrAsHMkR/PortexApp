@@ -67,7 +67,7 @@ const routes = [
     path: "/inicio",
     name: "Inicio",
     component: Inicio,
-    meta: { requiresAuth: true, roles: ['user', 'admin'] }
+    meta: { requiresAuth: true, roles: ['user', 'client', 'admin'] }
   },
   {
     path: "/:pathMatch(.*)*",
@@ -97,10 +97,11 @@ router.beforeEach((to, from, next) => {
       // Redirigir al dashboard del usuario según su rol
       const roleRoutes = {
         'user': 'Inicio',
+        'client': 'Inicio',
         'driver': 'Choferes',
         'admin': 'Admin'
       };
-      next({ name: roleRoutes[user.role] });
+      next({ name: roleRoutes[user.role] || 'Inicio' });
     } else {
       // Autenticado y tiene permisos
       next();
@@ -111,10 +112,11 @@ router.beforeEach((to, from, next) => {
     if (to.name === 'Login' && isAuth) {
       const roleRoutes = {
         'user': 'Inicio',
+        'client': 'Inicio',
         'driver': 'Choferes',
         'admin': 'Admin'
       };
-      next({ name: roleRoutes[user.role] });
+      next({ name: roleRoutes[user.role] || 'Inicio' });
     } else {
       next();
     }

@@ -9,13 +9,13 @@
     <div class="form-wrapper">
       <div class="input-group">
         <label class="input-label">Email</label>
-        <input v-model="email" type="email" class="styled-input" placeholder="Introduce tu email" @keyup.enter="irAInicio" />
+        <input v-model="email" type="email" class="styled-input" placeholder="Introduce tu email" @keyup.enter="login" />
       </div>
 
       <div class="input-group">
         <label class="input-label">Contraseña</label>
         <div class="password-wrapper">
-          <input :type="mostrarPassword ? 'text' : 'password'" v-model="password" class="styled-input" placeholder="Introduce tu contraseña" @keyup.enter="irAInicio" />
+          <input :type="mostrarPassword ? 'text' : 'password'" v-model="password" class="styled-input" placeholder="Introduce tu contraseña" @keyup.enter="login" />
           <button type="button" class="toggle-password" @click="mostrarPassword = !mostrarPassword">👁</button>
         </div>
       </div>
@@ -87,7 +87,7 @@ export default {
           this.$router.push({ name: 'Admin' })
         } else if (currentUser.role === 'driver') {
           this.$router.push({ name: 'Choferes' })
-        } else if (currentUser.role === 'user') {
+        } else if (currentUser.role === 'user' || currentUser.role === 'client') {
           this.$router.push({ name: 'Inicio' })
         } else {
           // rol desconocido
