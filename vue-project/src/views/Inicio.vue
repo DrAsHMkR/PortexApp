@@ -279,12 +279,18 @@ export default {
     },
 
     /**
-     * Obtiene nombre aproximado de ubicación desde coordenadas
-     * (En producción usarías Google Maps Geocoding API)
+     * Prioriza nombre guardado en BD y cae a coordenadas si no existe.
      */
-    async obtenerNombreUbicacion(lat, lng) {
-      // Por ahora retornamos coordenadas, en futuro usaremos Google Maps
-      return `${lat.toFixed(3)}, ${lng.toFixed(3)}`;
+    resolverNombreUbicacion(nombre, lat, lng) {
+      if (nombre && String(nombre).trim()) return nombre;
+
+      const latNum = Number(lat);
+      const lngNum = Number(lng);
+      if (!Number.isFinite(latNum) || !Number.isFinite(lngNum)) {
+        return "N/A";
+      }
+
+      return `${latNum.toFixed(3)}, ${lngNum.toFixed(3)}`;
     },
 
     /**
@@ -312,8 +318,7 @@ export default {
         const datosDB = await obtenerPortesCliente(currentUser.id);
         
         // Convertimos datos de BD al formato que espera la UI
-        this.portes = await Promise.all(
-          datosDB.map(async (trip) => {
+        this.portes = datosDB.map((trip) => {
             const distancia = this.calcularDistancia(
               trip.origin_lat,
               trip.origin_lng,
@@ -323,8 +328,8 @@ export default {
 
             return {
               id: trip.id,
-              destino: await this.obtenerNombreUbicacion(trip.destination_lat, trip.destination_lng),
-              origen: await this.obtenerNombreUbicacion(trip.origin_lat, trip.origin_lng),
+              destino: this.resolverNombreUbicacion(trip.destination_name, trip.destination_lat, trip.destination_lng),
+              origen: this.resolverNombreUbicacion(trip.origin_name, trip.origin_lat, trip.origin_lng),
               estado: this.mapearEstado(trip.status),
               fecha: trip.created_at,
               kmTotal: distancia.toFixed(1),
@@ -332,8 +337,7 @@ export default {
               // Guardamos datos originales para acceso si es necesario
               _trip: trip
             };
-          })
-        );
+          });
 
         console.log("✅ Portes cargados desde Supabase:", this.portes);
       } catch (error) {

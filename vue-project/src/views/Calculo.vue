@@ -99,6 +99,8 @@ async function aceptarPorte() {
 
   const nuevoPorte = {
     client_id: usuario.id,
+    origin_name: origen || null,
+    destination_name: destino || null,
     origin_lat: coordenadasOrigen.value.lat,
     origin_lng: coordenadasOrigen.value.lng,
     destination_lat: coordenadasDestino.value.lat,

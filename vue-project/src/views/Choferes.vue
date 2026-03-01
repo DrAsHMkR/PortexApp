@@ -31,29 +31,27 @@ onMounted(() => {
 async function cargarPortes() {
   try {
     const datosDB = await obtenerPortesParaChofer();
-    portes.value = await Promise.all(
-      datosDB.map(async (trip) => {
-        const distancia = calcularDistanciaCoords(
-          trip.origin_lat,
-          trip.origin_lng,
-          trip.destination_lat,
-          trip.destination_lng
-        );
+    portes.value = datosDB.map((trip) => {
+      const distancia = calcularDistanciaCoords(
+        trip.origin_lat,
+        trip.origin_lng,
+        trip.destination_lat,
+        trip.destination_lng
+      );
 
-        return {
-          id: trip.id,
-          tipo: trip.tipo || trip.type || "porte",
-          destino: await obtenerNombreUbicacion(trip.destination_lat, trip.destination_lng),
-          origen: await obtenerNombreUbicacion(trip.origin_lat, trip.origin_lng),
-          estado: mapearEstado(trip.status),
-          fecha: trip.created_at,
-          kmTotal: distancia.toFixed(1),
-          precio: Number(trip.price) || 0,
-          pasajero_nombre: trip.client?.name || "N/A",
-          _trip: trip
-        };
-      })
-    );
+      return {
+        id: trip.id,
+        tipo: trip.tipo || trip.type || "porte",
+        destino: resolverNombreUbicacion(trip.destination_name, trip.destination_lat, trip.destination_lng),
+        origen: resolverNombreUbicacion(trip.origin_name, trip.origin_lat, trip.origin_lng),
+        estado: mapearEstado(trip.status),
+        fecha: trip.created_at,
+        kmTotal: distancia.toFixed(1),
+        precio: Number(trip.price) || 0,
+        pasajero_nombre: trip.client?.name || "N/A",
+        _trip: trip
+      };
+    });
   } catch (error) {
     console.error("Error al cargar portes:", error);
     portes.value = [];
@@ -72,8 +70,12 @@ function calcularDistanciaCoords(lat1, lon1, lat2, lon2) {
   return R * c;
 }
 
-async function obtenerNombreUbicacion(lat, lng) {
-  return `${lat.toFixed(3)}, ${lng.toFixed(3)}`;
+function resolverNombreUbicacion(nombre, lat, lng) {
+  if (nombre && String(nombre).trim()) return nombre;
+  const latNum = Number(lat);
+  const lngNum = Number(lng);
+  if (!Number.isFinite(latNum) || !Number.isFinite(lngNum)) return "N/A";
+  return `${latNum.toFixed(3)}, ${lngNum.toFixed(3)}`;
 }
 
 function mapearEstado(estadoDB) {
@@ -84,6 +86,13 @@ function mapearEstado(estadoDB) {
     cancelled: "cancelado"
   };
   return mapeo[estadoDB] || estadoDB;
+}
+
+function formatTripCode(id) {
+  const raw = String(id || "").trim();
+  if (!raw) return "PX-000000";
+  const compact = raw.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+  return `PX-${compact.slice(-6).padStart(6, "0")}`;
 }
 
 function cambiarTab(tab) {
@@ -99,12 +108,12 @@ function seleccionarPorte(porte) {
 async function eliminarPorte(idPorte) {
   const ok = await eliminarPortePorId(idPorte);
   if (!ok) {
-    alert(`No se pudo eliminar el porte #${idPorte}.`);
+    alert(`No se pudo eliminar el porte ${formatTripCode(idPorte)}.`);
     return;
   }
 
   portes.value = portes.value.filter(porte => porte.id !== idPorte);
-  alert(`Porte #${idPorte} eliminado correctamente.`);
+  alert(`Porte ${formatTripCode(idPorte)} eliminado correctamente.`);
 }
 
 async function aceptarPorte(porte) {
@@ -112,7 +121,7 @@ async function aceptarPorte(porte) {
   const actualizado = await actualizarEstadoPorte(porte.id, "in_progress", currentUser?.id || null);
 
   if (!actualizado) {
-    alert(`No se pudo aceptar el porte #${porte.id}.`);
+    alert(`No se pudo aceptar el porte ${formatTripCode(porte.id)}.`);
     return;
   }
 
@@ -227,7 +236,7 @@ function mostrarMapa(latitud, longitud) {
             class="porte-card"
           >
             <div class="card-header">
-              <h3>Porte #{{ porte.id }} ({{ porte.tipo }})</h3>
+              <h3 :title="`ID real: ${porte.id}`">Porte {{ formatTripCode(porte.id) }} ({{ porte.tipo }})</h3>
               <span :class="['estado-tag', porte.estado]">{{ porte.estado.toUpperCase() }}</span>
             </div>
             
@@ -271,7 +280,7 @@ function mostrarMapa(latitud, longitud) {
             class="porte-card"
           >
             <div class="card-header">
-              <h3>Porte #{{ porte.id }} ({{ porte.tipo }})</h3>
+              <h3 :title="`ID real: ${porte.id}`">Porte {{ formatTripCode(porte.id) }} ({{ porte.tipo }})</h3>
               <span :class="['estado-tag', porte.estado]">{{ porte.estado.toUpperCase() }}</span>
             </div>
 

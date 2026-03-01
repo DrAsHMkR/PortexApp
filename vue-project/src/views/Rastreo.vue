@@ -63,6 +63,13 @@ function fmtCoord(lat, lng) {
   return `${Number(lat).toFixed(5)}, ${Number(lng).toFixed(5)}`;
 }
 
+function formatTripCode(id) {
+  const raw = String(id || "").trim();
+  if (!raw) return "PX-000000";
+  const compact = raw.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+  return `PX-${compact.slice(-6).padStart(6, "0")}`;
+}
+
 function inicializarMapa(centro = { lat: -34.6037, lng: -58.3816 }) {
   if (!mapContainer.value) return;
   if (typeof google === "undefined" || !google.maps) {
@@ -527,7 +534,7 @@ onUnmounted(() => {
 
     <template v-else>
       <div class="info-panel">
-        <p><strong>Porte:</strong> {{ porte?.id }}</p>
+        <p :title="`ID real: ${porte?.id || ''}`"><strong>Porte:</strong> {{ formatTripCode(porte?.id) }}</p>
         <p><strong>Estado:</strong> <span :class="['badge', estado]">{{ estado }}</span> </p>
         <p><strong>Origen:</strong> {{ fmtCoord(porte?.origin_lat, porte?.origin_lng) }}</p>
         <p><strong>Destino:</strong> {{ fmtCoord(porte?.destination_lat, porte?.destination_lng) }}</p>

@@ -22,6 +22,8 @@ export async function obtenerPortes() {
         id,
         client_id,
         driver_id,
+        origin_name,
+        destination_name,
         origin_lat,
         origin_lng,
         destination_lat,
@@ -51,6 +53,8 @@ export async function obtenerPortePorId(porteId) {
         id,
         client_id,
         driver_id,
+        origin_name,
+        destination_name,
         origin_lat,
         origin_lng,
         destination_lat,
@@ -104,6 +108,8 @@ export async function crearPorte(porteData) {
       .insert([
         {
           client_id: porteData.client_id,
+          origin_name: porteData.origin_name || null,
+          destination_name: porteData.destination_name || null,
           origin_lat: porteData.origin_lat,
           origin_lng: porteData.origin_lng,
           destination_lat: porteData.destination_lat,
@@ -132,20 +138,30 @@ export async function crearPorte(porteData) {
  */
 export async function obtenerChoferes() {
   try {
-    const { data, error } = await supabase
+    const { data: drivers, error: driversError } = await supabase
       .from("profiles")
-      .select(`
-        id,
-        name,
-        phone,
-        role,
-        created_at,
-        location:driver_locations(lat, lng, updated_at)
-      `)
+      .select("id, name, phone, role, created_at")
       .eq("role", "driver");
 
-    if (error) throw error;
-    return data || [];
+    if (driversError) throw driversError;
+    if (!drivers || drivers.length === 0) return [];
+
+    const driverIds = drivers.map((driver) => driver.id);
+    const { data: locations, error: locationsError } = await supabase
+      .from("driver_locations")
+      .select("driver_id, lat, lng, updated_at")
+      .in("driver_id", driverIds);
+
+    if (locationsError) throw locationsError;
+
+    const locationByDriverId = new Map(
+      (locations || []).map((location) => [location.driver_id, location])
+    );
+
+    return drivers.map((driver) => ({
+      ...driver,
+      location: locationByDriverId.get(driver.id) || null
+    }));
   } catch (error) {
     console.error("Error al obtener choferes:", error);
     return [];
@@ -157,21 +173,26 @@ export async function obtenerChoferes() {
  */
 export async function obtenerChofer(driverId) {
   try {
-    const { data, error } = await supabase
+    const { data: driver, error: driverError } = await supabase
       .from("profiles")
-      .select(`
-        id,
-        name,
-        phone,
-        role,
-        created_at,
-        location:driver_locations(lat, lng, updated_at)
-      `)
+      .select("id, name, phone, role, created_at")
       .eq("id", driverId)
       .single();
 
-    if (error) throw error;
-    return data;
+    if (driverError) throw driverError;
+
+    const { data: location, error: locationError } = await supabase
+      .from("driver_locations")
+      .select("driver_id, lat, lng, updated_at")
+      .eq("driver_id", driverId)
+      .maybeSingle();
+
+    if (locationError) throw locationError;
+
+    return {
+      ...driver,
+      location: location || null
+    };
   } catch (error) {
     console.error("Error al obtener chofer:", error);
     return null;
@@ -341,6 +362,8 @@ export async function obtenerPortesParaChofer() {
         id,
         client_id,
         driver_id,
+        origin_name,
+        destination_name,
         origin_lat,
         origin_lng,
         destination_lat,
