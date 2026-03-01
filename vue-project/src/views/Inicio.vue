@@ -16,11 +16,11 @@
     <div :key="tabActiva">
       <div v-if="tabActiva === 'portes'">
 
-        <div v-if="portes.length > 0">
+        <div v-if="portesActivos.length > 0">
           <h2 class="subtitle">Portes Activos</h2>
 
           <div class="portes-list">
-            <div v-for="porte in portes" :key="porte.id" class="porte-card" @click="abrirPorte(porte)">
+            <div v-for="porte in portesActivos" :key="porte.id" class="porte-card" @click="abrirPorte(porte)">
               <div class="porte-header">
                 <span class="porte-destino">📍 {{ porte.destino }}</span>
                 <span class="porte-estado" :class="porte.estado">{{ porte.estado === 'en_progreso' ? 'En camino' : porte.estado }}</span>
@@ -54,7 +54,18 @@
       <!-- TAB HISTORIAL -->
       <div v-else-if="tabActiva === 'historial'">
         <h2 class="subtitle">Historial</h2>
-        <p>Próximamente historial de viajes 🚛</p>
+        <div v-if="portesHistorial.length > 0" class="portes-list">
+          <div v-for="porte in portesHistorial" :key="porte.id" class="porte-card" @click="abrirPorte(porte)">
+            <div class="porte-header">
+              <span class="porte-destino">📍 {{ porte.destino }}</span>
+              <span class="porte-estado" :class="porte.estado">{{ porte.estado }}</span>
+            </div>
+            <div class="porte-info">
+              <p>🕒 {{ formatearFecha(porte.fecha) }}</p>
+            </div>
+          </div>
+        </div>
+        <p v-else>No hay viajes completados todavía.</p>
       </div>
 
       <!-- TAB CUENTA -->
@@ -64,22 +75,20 @@
           <img v-if="usuario?.avatar" :src="usuario.avatar" />
           <span v-else>👤</span>
 
-          <h2 class="nombre-usuario">{{ usuario?.nombre || "Cliente" }} </h2>
-          <p class="value">{{ usuario?.email }}</p>
-          <p class="rol-usuario">Usuario</p>
+
         </div>
 
         <div class="info-card">
           <div class="info-item">
             <p class="label">Email:</p>
-            <p class="value">user@portex.com</p>
+            <p class="value">{{ usuario?.email || "-" }}</p>
           </div>
 
           <div class="divider"></div>
 
           <div class="info-item">
             <p class="label">Tipo de cuenta:</p>
-            <p class="value">Cliente</p>
+            <p class="value">{{ usuario?.role || "-" }}</p>
           </div>
         </div>
 
@@ -198,6 +207,15 @@ export default {
       mostrarModalPorte: false,
       cargando: true,
     };
+  },
+
+  computed: {
+    portesActivos() {
+      return this.portes.filter((porte) => porte._trip?.status !== "completed");
+    },
+    portesHistorial() {
+      return this.portes.filter((porte) => porte._trip?.status === "completed");
+    },
   },
 
   methods: {
@@ -876,6 +894,8 @@ button:active {
   padding: 5px 10px;
   border-radius: 20px;
   text-transform: capitalize;
+  position: relative;
+  overflow: hidden;
 }
 
 .porte-estado.pendiente {

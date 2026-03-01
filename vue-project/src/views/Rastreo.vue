@@ -2,7 +2,7 @@
 import { ref, onMounted, onUnmounted, nextTick } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { getCurrentUser } from "../utilidades/auth";
-import { supabase, obtenerPortePorId, actualizarUbicacionChofer, actualizarEstadoPorte } from "../utilidades/supabase";
+import { supabase, obtenerPortePorId, actualizarUbicacionChofer } from "../utilidades/supabase";
 
 const route = useRoute();
 const router = useRouter();
@@ -14,6 +14,8 @@ const porte = ref(null);
 const estado = ref("");
 const choferLatLng = ref(null);
 const faseViaje = ref("hacia_origen");
+const puedeFinalizar = ref(false);
+const finalizando = ref(false);
 
 let map = null;
 let directionsRenderer = null;
@@ -27,8 +29,34 @@ let channelPorte = null;
 let geoWatchId = null;
 let rutaHaciaOrigenTimer = null;
 let rutaHaciaDestinoTimer = null;
+let refrescoMapaInterval = null;
 
 const tripId = route.params.id || route.query.tripId || route.query.id;
+
+function obtenerEstadoTrip(trip) {
+  return trip?.status ?? "";
+}
+
+async function actualizarEstadoViaje(porteId, nuevoEstado, driverId = null) {
+  const payload = { status: nuevoEstado };
+  if (driverId) payload.driver_id = driverId;
+
+  const { error } = await supabase
+    .from("trips")
+    .update(payload)
+    .eq("id", porteId);
+
+  if (error) throw error;
+
+  const { data: verificado, error: readError } = await supabase
+    .from("trips")
+    .select("id, driver_id, status")
+    .eq("id", porteId)
+    .maybeSingle();
+
+  if (readError) throw readError;
+  return verificado;
+}
 
 function fmtCoord(lat, lng) {
   if (lat == null || lng == null) return "-";
@@ -276,7 +304,7 @@ async function cargarPorte() {
   }
 
   porte.value = data;
-  estado.value = data.status;
+  estado.value = obtenerEstadoTrip(data);
 
   // Renderiza el contenedor antes de inicializar el mapa.
   cargando.value = false;
@@ -349,10 +377,40 @@ function suscribirEstadoPorte() {
         filter: `id=eq.${tripId}`,
       },
       (payload) => {
-        if (payload.new?.status) estado.value = payload.new.status;
+        const estadoNuevo = obtenerEstadoTrip(payload.new);
+        if (estadoNuevo) estado.value = estadoNuevo;
       }
     )
     .subscribe();
+}
+
+async function refrescarMapa() {
+  if (!tripId) return;
+
+  const viajeActual = await obtenerPortePorId(tripId);
+  if (viajeActual) {
+    porte.value = viajeActual;
+    const estadoNuevo = obtenerEstadoTrip(viajeActual);
+    if (estadoNuevo) estado.value = estadoNuevo;
+  }
+
+  const driverId = porte.value?.driver_id;
+  if (!driverId) return;
+
+  const { data: ubicacion, error: ubicacionError } = await supabase
+    .from("driver_locations")
+    .select("lat, lng")
+    .eq("driver_id", driverId)
+    .maybeSingle();
+
+  if (ubicacionError) {
+    console.error("Error refrescando ubicación del chofer:", ubicacionError);
+    return;
+  }
+
+  if (ubicacion?.lat != null && ubicacion?.lng != null) {
+    actualizarMarcadorChofer(ubicacion.lat, ubicacion.lng);
+  }
 }
 
 async function iniciarTrackingSiEsChoferDelPorte() {
@@ -362,15 +420,14 @@ async function iniciarTrackingSiEsChoferDelPorte() {
 
   // Si el viaje no quedó asignado por timing/policies, lo reclamamos acá.
   if (!porte.value.driver_id || porte.value.driver_id !== user.id) {
-    const actualizado = await actualizarEstadoPorte(
+    const actualizado = await actualizarEstadoViaje(
       porte.value.id,
-      porte.value.status === "pending" ? "in_progress" : porte.value.status,
+      obtenerEstadoTrip(porte.value) === "pending" ? "in_progress" : obtenerEstadoTrip(porte.value),
       user.id
     );
     if (actualizado?.driver_id) {
       porte.value.driver_id = actualizado.driver_id;
-      porte.value.status = actualizado.status;
-      estado.value = actualizado.status;
+      estado.value = obtenerEstadoTrip(actualizado);
     }
   }
 
@@ -398,13 +455,43 @@ async function iniciarTrackingSiEsChoferDelPorte() {
   );
 }
 
+async function finalizarViaje() {
+  if (!porte.value?.id) return;
+  if (estado.value !== "in_progress") {
+    alert("Solo se puede finalizar un viaje en progreso.");
+    return;
+  }
+
+  const confirmar = window.confirm("¿Seguro que quieres finalizar el viaje?");
+  if (!confirmar) return;
+
+  finalizando.value = true;
+  try {
+    const actualizado = await actualizarEstadoViaje(porte.value.id, "completed");
+    if (!actualizado) {
+      alert("No se pudo finalizar el viaje.");
+      return;
+    }
+    estado.value = obtenerEstadoTrip(actualizado) || "completed";
+  } catch (e) {
+    console.error("Error al finalizar viaje:", e);
+    alert("Error al finalizar el viaje.");
+  } finally {
+    finalizando.value = false;
+  }
+}
+
 onMounted(async () => {
+  const user = getCurrentUser();
+  puedeFinalizar.value = ["admin", "driver"].includes(user?.role);
+
   await cargarPorte();
   if (porte.value) {
     suscribirEstadoPorte();
     await iniciarTrackingSiEsChoferDelPorte();
     // Si no soy el chofer, igual me suscribo para ver su movimiento.
     suscribirUbicacionChofer();
+    refrescoMapaInterval = setInterval(refrescarMapa, 5000);
   }
 });
 
@@ -416,6 +503,7 @@ onUnmounted(() => {
   if (geoWatchId != null && navigator.geolocation) {
     navigator.geolocation.clearWatch(geoWatchId);
   }
+  if (refrescoMapaInterval) clearInterval(refrescoMapaInterval);
 });
 </script>
 
@@ -424,6 +512,14 @@ onUnmounted(() => {
     <header class="rastreo-header">
       <button class="volver-btn" @click="router.back()">Volver</button>
       <h1>Rastreo del Porte</h1>
+      <button
+        v-if="puedeFinalizar"
+        class="finalizar-btn"
+        :disabled="estado !== 'in_progress' || finalizando"
+        @click="finalizarViaje"
+      >
+        {{ finalizando ? "Finalizando..." : "Finalizar viaje" }}
+      </button>
     </header>
 
     <div v-if="cargando" class="estado-box">Cargando rastreo...</div>
@@ -488,6 +584,23 @@ onUnmounted(() => {
 
 .volver-btn:active {
   transform: scale(0.9);
+}
+
+.finalizar-btn {
+  margin-left: auto;
+  background: #111111;
+  color: #ffffff;
+  border: none;
+  border-radius: 999px;
+  padding: 10px 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+.finalizar-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 /* MAPA FULLSCREEN*/ 

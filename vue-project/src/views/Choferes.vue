@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref, onMounted, computed } from "vue";
 import { useRouter } from "vue-router";
 import { obtenerPortesParaChofer, eliminarPortePorId, actualizarEstadoPorte } from "../utilidades/supabase";
 import { getCurrentUser, logout } from "../utilidades/auth";
@@ -11,6 +11,14 @@ const mapContainer = ref(null);
 const router = useRouter();
 let map = null;
 let marcadorActual = null;
+
+const portesActivos = computed(() =>
+  portes.value.filter((porte) => porte._trip?.status !== "completed")
+);
+
+const portesHistorial = computed(() =>
+  portes.value.filter((porte) => porte._trip?.status === "completed")
+);
 
 onMounted(() => {
   // Obtener los portes guardados al cargar
@@ -207,14 +215,14 @@ function mostrarMapa(latitud, longitud) {
 
       <!-- VISTA PORTES -->
       <div v-if="vistaActiva === 'portes'" class="section-portes">
-        <div v-if="portes.length === 0" class="mensaje-vacio">
+        <div v-if="portesActivos.length === 0" class="mensaje-vacio">
           <p>No hay portes en este momento</p>
           <p class="emoji">🎉</p>
         </div>
 
         <div v-else class="portes-lista">
           <div 
-            v-for="porte in portes"
+            v-for="porte in portesActivos"
             :key="porte.id"
             class="porte-card"
           >
@@ -246,6 +254,35 @@ function mostrarMapa(latitud, longitud) {
             >
               Eliminar Porte (DEBUG)
             </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- VISTA HISTORIAL -->
+      <div v-if="vistaActiva === 'historial'" class="section-portes">
+        <div v-if="portesHistorial.length === 0" class="mensaje-vacio">
+          <p>No hay viajes completados</p>
+        </div>
+
+        <div v-else class="portes-lista">
+          <div
+            v-for="porte in portesHistorial"
+            :key="porte.id"
+            class="porte-card"
+          >
+            <div class="card-header">
+              <h3>Porte #{{ porte.id }} ({{ porte.tipo }})</h3>
+              <span :class="['estado-tag', porte.estado]">{{ porte.estado.toUpperCase() }}</span>
+            </div>
+
+            <div class="card-body">
+              <p><strong>Origen:</strong> {{ porte.origen }}</p>
+              <p><strong>Destino:</strong> {{ porte.destino }}</p>
+              <p><strong>Distancia Total:</strong> {{ formatearDistancia(porte.kmTotal) }}</p>
+              <p class="precio"><strong>Precio:</strong> <span class="precio-valor">${{ porte.precio }}</span></p>
+              <p><strong>Fecha Solicitud:</strong> {{ new Date(porte.fecha).toLocaleDateString() }}</p>
+              <p><strong>Cliente:</strong> {{ porte.pasajero_nombre || 'N/A' }}</p>
+            </div>
           </div>
         </div>
       </div>
@@ -298,7 +335,12 @@ function mostrarMapa(latitud, longitud) {
       >
         🚗 Portes
       </button>
-      <button class="nav-btn">📜 Historial</button>
+      <button
+        :class="['nav-btn', { active: vistaActiva === 'historial' }]"
+        @click="cambiarVista('historial')"
+      >
+        📜 Historial
+      </button>
       <button 
         :class="['nav-btn', { active: vistaActiva === 'cuenta' }]"
         @click="cambiarVista('cuenta')"
@@ -668,4 +710,3 @@ function mostrarMapa(latitud, longitud) {
   }
 }
 </style>
-
