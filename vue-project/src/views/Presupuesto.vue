@@ -168,6 +168,7 @@ function calcularPresupuesto() {
     type="text"
     v-model="queEnvia"
     :disabled="camionCompleto"
+    :class="{ deshabilitadoPorCamionCompleto: camionCompleto }"
     placeholder="Indica el contenido"
   />
 
@@ -439,6 +440,37 @@ body {
 
 .porte input:focus {
   border-color: #4caf50;
+}
+
+.porte input.deshabilitadoPorCamionCompleto {
+  opacity: 0.28;
+  background: rgba(180, 180, 180, 0.22);
+  border-color: rgba(140, 140, 140, 0.5);
+  color: rgba(40, 40, 40, 0.5);
+}
+
+.camionCompletoBtn {
+  margin-top: 12px;
+  background: #111111;
+  color: #ffffff;
+  border: 2px solid #111111;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  padding: 10px 16px;
+  cursor: pointer;
+  transition: all 0.22s ease;
+}
+
+.camionCompletoBtn:hover {
+  transform: translateY(-1px);
+}
+
+.camionCompletoBtn.activo {
+  background: #d00000;
+  border-color: #ff4d4d;
+  color: #ffffff;
+  box-shadow: 0 0 8px rgba(255, 0, 0, 0.6), 0 0 22px rgba(255, 0, 0, 0.55);
 }
 
 /* BOTÓN CALCULAR */
