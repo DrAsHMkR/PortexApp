@@ -1,4 +1,4 @@
-﻿<script setup>
+<script setup>
 import { ref, onMounted, onUnmounted, nextTick } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { getCurrentUser } from "../utilidades/auth";
@@ -16,13 +16,20 @@ const choferLatLng = ref(null);
 const faseViaje = ref("hacia_origen");
 const puedeFinalizar = ref(false);
 const finalizando = ref(false);
+const esModoChofer = ref(false);
+const mostrarTrafico = ref(false);
+const mostrarTransito = ref(false);
+const seguimientoActivo = ref(true);
+const objetivoLabel = ref("Origen");
 
 let map = null;
 let directionsRenderer = null;
 let directionsRendererHaciaOrigen = null;
+let directionsRendererNavegacion = null;
 let markerOrigen = null;
 let markerDestino = null;
 let markerChofer = null;
+let markerObjetivo = null;
 let polylineChofer = null;
 let channelUbicacion = null;
 let channelPorte = null;
@@ -30,6 +37,10 @@ let geoWatchId = null;
 let rutaHaciaOrigenTimer = null;
 let rutaHaciaDestinoTimer = null;
 let refrescoMapaInterval = null;
+let trafficLayer = null;
+let transitLayer = null;
+let ultimaPosChofer = null;
+let rutaNavegacionTimer = null;
 
 const tripId = route.params.id || route.query.tripId || route.query.id;
 
@@ -70,45 +81,76 @@ function formatTripCode(id) {
   return `PX-${compact.slice(-6).padStart(6, "0")}`;
 }
 
-function inicializarMapa(centro = { lat: -34.6037, lng: -58.3816 }) {
+function inicializarMapa(centro = { lat: -34.6037, lng: -58.3816 }, opts = {}) {
   if (!mapContainer.value) return;
   if (typeof google === "undefined" || !google.maps) {
     error.value = "Google Maps no esta disponible.";
     return;
   }
 
+  const modoChofer = Boolean(opts?.modoChofer);
+
   map = new google.maps.Map(mapContainer.value, {
     center: centro,
-    zoom: 13,
-    mapTypeControl: false,
+    zoom: modoChofer ? 18 : 13,
+    disableDefaultUI: modoChofer,
+    clickableIcons: !modoChofer,
+    mapTypeControl: !modoChofer ? false : false,
     streetViewControl: false,
     fullscreenControl: false,
+    zoomControl: !modoChofer,
+    gestureHandling: modoChofer ? "greedy" : "auto",
   });
 
-  directionsRenderer = new google.maps.DirectionsRenderer({
-    map,
-    suppressMarkers: true,
-    preserveViewport: true,
-  });
+  if (modoChofer) {
+    // Si el chofer/admin arrastra el mapa, dejamos de auto-centrar hasta que presione "Recentrar".
+    google.maps.event.addListener(map, "dragstart", () => {
+      seguimientoActivo.value = false;
+    });
 
-  directionsRendererHaciaOrigen = new google.maps.DirectionsRenderer({
-    map,
-    suppressMarkers: true,
-    preserveViewport: true,
-    polylineOptions: {
-      strokeColor: "#ff7a00",
-      strokeOpacity: 0.95,
+    directionsRendererNavegacion = new google.maps.DirectionsRenderer({
+      map,
+      suppressMarkers: true,
+      preserveViewport: true,
+      polylineOptions: {
+        strokeColor: "#111111",
+        strokeOpacity: 0.9,
+        strokeWeight: 5,
+      },
+    });
+  }
+
+  // En modo chofer no dibujamos ruta completa ni UI extra del mapa.
+  if (!modoChofer) {
+    directionsRenderer = new google.maps.DirectionsRenderer({
+      map,
+      suppressMarkers: true,
+      preserveViewport: true,
+    });
+
+    directionsRendererHaciaOrigen = new google.maps.DirectionsRenderer({
+      map,
+      suppressMarkers: true,
+      preserveViewport: true,
+      polylineOptions: {
+        strokeColor: "#ff7a00",
+        strokeOpacity: 0.95,
+        strokeWeight: 4,
+      },
+    });
+
+    polylineChofer = new google.maps.Polyline({
+      map,
+      geodesic: true,
+      strokeColor: "#1f78ff",
+      strokeOpacity: 0.9,
       strokeWeight: 4,
-    },
-  });
-
-  polylineChofer = new google.maps.Polyline({
-    map,
-    geodesic: true,
-    strokeColor: "#1f78ff",
-    strokeOpacity: 0.9,
-    strokeWeight: 4,
-  });
+    });
+  } else {
+    directionsRenderer = null;
+    directionsRendererHaciaOrigen = null;
+    polylineChofer = null;
+  }
 
 }
 
@@ -191,6 +233,7 @@ function dibujarRutaPorte() {
 
 function actualizarMarcadorChofer(lat, lng) {
   if (!map) return;
+  if (!polylineChofer) return;
 
   const pos = { lat: Number(lat), lng: Number(lng) };
   const posLatLng = new google.maps.LatLng(pos.lat, pos.lng);
@@ -243,7 +286,65 @@ function actualizarFaseViajeSiCorresponde(pos) {
     if (directionsRendererHaciaOrigen) {
       directionsRendererHaciaOrigen.setDirections({ routes: [] });
     }
+    if (directionsRendererNavegacion) {
+      directionsRendererNavegacion.setDirections({ routes: [] });
+    }
   }
+}
+
+function obtenerObjetivoLatLng() {
+  if (!porte.value) return null;
+  if (faseViaje.value === "hacia_origen") {
+    objetivoLabel.value = "Origen";
+    return { lat: Number(porte.value.origin_lat), lng: Number(porte.value.origin_lng) };
+  }
+  objetivoLabel.value = "Destino";
+  return { lat: Number(porte.value.destination_lat), lng: Number(porte.value.destination_lng) };
+}
+
+function actualizarMarcadorObjetivo() {
+  if (!map || !google?.maps) return;
+  const objetivo = obtenerObjetivoLatLng();
+  if (!objetivo) return;
+
+  const pos = new google.maps.LatLng(objetivo.lat, objetivo.lng);
+  const label = faseViaje.value === "hacia_origen" ? "A" : "B";
+
+  if (!markerObjetivo) {
+    markerObjetivo = new google.maps.Marker({
+      map,
+      position: pos,
+      title: objetivoLabel.value,
+      label,
+    });
+  } else {
+    markerObjetivo.setPosition(pos);
+    markerObjetivo.setLabel(label);
+    markerObjetivo.setTitle(objetivoLabel.value);
+  }
+}
+
+function actualizarRutaNavegacionChofer(choferPosLatLng) {
+  if (!directionsRendererNavegacion || !porte.value || !google?.maps) return;
+  const objetivo = obtenerObjetivoLatLng();
+  if (!objetivo) return;
+
+  if (rutaNavegacionTimer) clearTimeout(rutaNavegacionTimer);
+  rutaNavegacionTimer = setTimeout(() => {
+    const service = new google.maps.DirectionsService();
+    service.route(
+      {
+        origin: choferPosLatLng,
+        destination: objetivo,
+        travelMode: google.maps.TravelMode.DRIVING,
+      },
+      (result, status) => {
+        if (status === "OK" && result) {
+          directionsRendererNavegacion.setDirections(result);
+        }
+      }
+    );
+  }, 900);
 }
 
 function actualizarRutaChoferAPuntoA(choferPos) {
@@ -296,6 +397,102 @@ function actualizarRutaChoferAPuntoB(choferPos) {
   }, 1200);
 }
 
+function calcularRumboGrados(from, to) {
+  if (!from || !to) return 0;
+  const lat1 = (from.lat * Math.PI) / 180;
+  const lat2 = (to.lat * Math.PI) / 180;
+  const dLng = ((to.lng - from.lng) * Math.PI) / 180;
+  const y = Math.sin(dLng) * Math.cos(lat2);
+  const x =
+    Math.cos(lat1) * Math.sin(lat2) -
+    Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLng);
+  const brng = (Math.atan2(y, x) * 180) / Math.PI;
+  return (brng + 360) % 360;
+}
+
+function aplicarCapasChofer() {
+  if (!map || typeof google === "undefined" || !google.maps) return;
+  if (!trafficLayer) trafficLayer = new google.maps.TrafficLayer();
+  if (!transitLayer) transitLayer = new google.maps.TransitLayer();
+
+  trafficLayer.setMap(mostrarTrafico.value ? map : null);
+  transitLayer.setMap(mostrarTransito.value ? map : null);
+}
+
+function toggleTrafico() {
+  mostrarTrafico.value = !mostrarTrafico.value;
+  aplicarCapasChofer();
+}
+
+function toggleTransito() {
+  mostrarTransito.value = !mostrarTransito.value;
+  aplicarCapasChofer();
+}
+
+function recentrarMapaChofer() {
+  if (!map || typeof google === "undefined" || !google.maps) return;
+  seguimientoActivo.value = true;
+  if (ultimaPosChofer?.lat != null && ultimaPosChofer?.lng != null) {
+    map.panTo(new google.maps.LatLng(Number(ultimaPosChofer.lat), Number(ultimaPosChofer.lng)));
+    map.setZoom(18);
+    return;
+  }
+  const pos = markerChofer?.getPosition?.();
+  if (pos) {
+    map.panTo(pos);
+    map.setZoom(18);
+  }
+}
+
+function actualizarMarcadorChoferModoChofer(lat, lng, headingDeg = null) {
+  if (!map || typeof google === "undefined" || !google.maps) return;
+
+  const pos = { lat: Number(lat), lng: Number(lng) };
+  choferLatLng.value = pos;
+
+  const heading =
+    typeof headingDeg === "number" && !Number.isNaN(headingDeg)
+      ? headingDeg
+      : calcularRumboGrados(ultimaPosChofer, pos);
+
+  ultimaPosChofer = pos;
+
+  const posLatLng = new google.maps.LatLng(pos.lat, pos.lng);
+  if (seguimientoActivo.value) {
+    map.setCenter(posLatLng);
+    if (map.getZoom() < 18) map.setZoom(18);
+  }
+
+  const icon = {
+    path: google.maps.SymbolPath.FORWARD_CLOSED_ARROW,
+    scale: 6,
+    rotation: heading,
+    fillColor: "#111111",
+    fillOpacity: 1,
+    strokeColor: "#ffffff",
+    strokeWeight: 2,
+  };
+
+  if (!markerChofer) {
+    markerChofer = new google.maps.Marker({
+      map,
+      position: posLatLng,
+      title: "Tu vehículo",
+      icon,
+      optimized: true,
+      zIndex: 999,
+    });
+  } else {
+    markerChofer.setPosition(posLatLng);
+    markerChofer.setIcon(icon);
+  }
+
+  // Navegación mínima: chofer -> objetivo (A/B)
+  actualizarFaseViajeSiCorresponde(pos);
+  actualizarMarcadorObjetivo();
+  actualizarRutaNavegacionChofer(posLatLng);
+}
+
 async function cargarPorte() {
   if (!tripId) {
     error.value = "Falta el ID del porte para rastrear.";
@@ -328,9 +525,14 @@ async function cargarPorte() {
     lng: Number(data.origin_lng || -58.3816),
   };
 
-  inicializarMapa(centro);
-  dibujarMarcadoresOrigenDestino();
-  dibujarRutaPorte();
+  inicializarMapa(centro, { modoChofer: esModoChofer.value });
+  if (!esModoChofer.value) {
+    dibujarMarcadoresOrigenDestino();
+    dibujarRutaPorte();
+  } else {
+    aplicarCapasChofer();
+    actualizarMarcadorObjetivo();
+  }
 
   if (data.driver_id) {
     const { data: ubicacion } = await supabase
@@ -340,7 +542,11 @@ async function cargarPorte() {
       .maybeSingle();
 
     if (ubicacion?.lat != null && ubicacion?.lng != null) {
-      actualizarMarcadorChofer(ubicacion.lat, ubicacion.lng);
+      if (esModoChofer.value) {
+        actualizarMarcadorChoferModoChofer(ubicacion.lat, ubicacion.lng, null);
+      } else {
+        actualizarMarcadorChofer(ubicacion.lat, ubicacion.lng);
+      }
     }
   }
 
@@ -363,7 +569,11 @@ function suscribirUbicacionChofer() {
       (payload) => {
         const row = payload.new;
         if (row?.lat != null && row?.lng != null) {
-          actualizarMarcadorChofer(row.lat, row.lng);
+          if (esModoChofer.value) {
+            actualizarMarcadorChoferModoChofer(row.lat, row.lng, null);
+          } else {
+            actualizarMarcadorChofer(row.lat, row.lng);
+          }
         }
       }
     )
@@ -404,6 +614,9 @@ async function refrescarMapa() {
   const driverId = porte.value?.driver_id;
   if (!driverId) return;
 
+  // Si el driver_id apareció más tarde, enganchamos realtime en ese momento.
+  suscribirUbicacionChofer();
+
   const { data: ubicacion, error: ubicacionError } = await supabase
     .from("driver_locations")
     .select("lat, lng")
@@ -416,17 +629,24 @@ async function refrescarMapa() {
   }
 
   if (ubicacion?.lat != null && ubicacion?.lng != null) {
-    actualizarMarcadorChofer(ubicacion.lat, ubicacion.lng);
+    if (esModoChofer.value) {
+      actualizarMarcadorChoferModoChofer(ubicacion.lat, ubicacion.lng, null);
+    } else {
+      actualizarMarcadorChofer(ubicacion.lat, ubicacion.lng);
+    }
   }
 }
 
 async function iniciarTrackingSiEsChoferDelPorte() {
   const user = getCurrentUser();
-  if (!user?.id || !["driver", "admin"].includes(user.role)) return;
+  if (!user?.id || user.role !== "driver") return;
   if (!porte.value) return;
 
-  // Si el viaje no quedó asignado por timing/policies, lo reclamamos acá.
-  if (!porte.value.driver_id || porte.value.driver_id !== user.id) {
+  // Si ya está asignado a otro chofer, no habilitamos modo chofer ni tracking.
+  if (porte.value.driver_id && porte.value.driver_id !== user.id) return;
+
+  // Si el viaje aún no quedó asignado, lo reclamamos acá.
+  if (!porte.value.driver_id) {
     const actualizado = await actualizarEstadoViaje(
       porte.value.id,
       obtenerEstadoTrip(porte.value) === "pending" ? "in_progress" : obtenerEstadoTrip(porte.value),
@@ -441,14 +661,11 @@ async function iniciarTrackingSiEsChoferDelPorte() {
   if (!porte.value.driver_id || porte.value.driver_id !== user.id) return;
   if (!navigator.geolocation) return;
 
-  // Ya con chofer asignado, habilitamos escucha realtime de su ubicación.
-  suscribirUbicacionChofer();
-
   geoWatchId = navigator.geolocation.watchPosition(
     async (pos) => {
-      const { latitude, longitude } = pos.coords;
+      const { latitude, longitude, heading } = pos.coords;
       await actualizarUbicacionChofer(user.id, latitude, longitude);
-      actualizarMarcadorChofer(latitude, longitude);
+      actualizarMarcadorChoferModoChofer(latitude, longitude, heading ?? null);
     },
     (err) => {
       console.error("No se pudo obtener geolocalizacion del chofer:", err);
@@ -490,27 +707,45 @@ async function finalizarViaje() {
 
 onMounted(async () => {
   const user = getCurrentUser();
-  puedeFinalizar.value = ["admin", "driver"].includes(user?.role);
+  esModoChofer.value = ["driver", "admin"].includes(user?.role);
+  puedeFinalizar.value = false;
 
   await cargarPorte();
   if (porte.value) {
     suscribirEstadoPorte();
-    await iniciarTrackingSiEsChoferDelPorte();
-    // Si no soy el chofer, igual me suscribo para ver su movimiento.
-    suscribirUbicacionChofer();
-    refrescoMapaInterval = setInterval(refrescarMapa, 5000);
+    if (esModoChofer.value) {
+      // Driver reporta ubicación; admin solo observa con la misma vista.
+      if (user?.role === "driver") {
+        await iniciarTrackingSiEsChoferDelPorte();
+      } else {
+        suscribirUbicacionChofer();
+        refrescoMapaInterval = setInterval(refrescarMapa, 5000);
+      }
+
+      puedeFinalizar.value =
+        user?.role === "driver" &&
+        porte.value?.driver_id === user?.id &&
+        estado.value === "in_progress";
+    } else {
+      // Cliente: mantiene la UI actual (ruta completa + movimiento realtime).
+      suscribirUbicacionChofer();
+      refrescoMapaInterval = setInterval(refrescarMapa, 5000);
+    }
   }
 });
 
 onUnmounted(() => {
   if (rutaHaciaOrigenTimer) clearTimeout(rutaHaciaOrigenTimer);
   if (rutaHaciaDestinoTimer) clearTimeout(rutaHaciaDestinoTimer);
+  if (rutaNavegacionTimer) clearTimeout(rutaNavegacionTimer);
   if (channelUbicacion) supabase.removeChannel(channelUbicacion);
   if (channelPorte) supabase.removeChannel(channelPorte);
   if (geoWatchId != null && navigator.geolocation) {
     navigator.geolocation.clearWatch(geoWatchId);
   }
   if (refrescoMapaInterval) clearInterval(refrescoMapaInterval);
+  if (trafficLayer) trafficLayer.setMap(null);
+  if (transitLayer) transitLayer.setMap(null);
 });
 </script>
 
@@ -539,6 +774,23 @@ onUnmounted(() => {
         <p><strong>Origen:</strong> {{ fmtCoord(porte?.origin_lat, porte?.origin_lng) }}</p>
         <p><strong>Destino:</strong> {{ fmtCoord(porte?.destination_lat, porte?.destination_lng) }}</p>
         <p><strong>Chofer:</strong> {{ choferLatLng ? fmtCoord(choferLatLng.lat, choferLatLng.lng) : "Sin posicion" }}</p>
+      </div>
+
+      <div v-if="esModoChofer" class="capas-chofer">
+        <button class="capa-btn" :class="{ on: mostrarTrafico }" @click="toggleTrafico">
+          Tráfico
+        </button>
+        <button class="capa-btn" :class="{ on: mostrarTransito }" @click="toggleTransito">
+          Señalizaciones
+        </button>
+        <button
+          class="capa-btn"
+          :class="{ on: seguimientoActivo }"
+          :title="seguimientoActivo ? 'Siguiendo el vehículo' : 'Mapa libre. Presiona para volver a centrar.'"
+          @click="recentrarMapaChofer"
+        >
+          Recentrar
+        </button>
       </div>
 
       <div ref="mapContainer" class="mapa"></div>
@@ -631,6 +883,30 @@ onUnmounted(() => {
   z-index: 15;
   backdrop-filter: blur(6px);
   animation: slideUp 0.4s ease;
+}
+
+.capas-chofer {
+  position: absolute;
+  top: 68px;
+  left: 16px;
+  z-index: 18;
+  display: flex;
+  gap: 10px;
+}
+
+.capa-btn {
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(0,0,0,0.08);
+  border-radius: 999px;
+  padding: 8px 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+}
+
+.capa-btn.on {
+  background: #111111;
+  color: #ffffff;
 }
 
 @keyframes slideUp {
