@@ -20,6 +20,7 @@
         <p class="stat-label">Usuarios</p>
         <p class="stat-value">{{ users.length }}</p>
       </article>
+
       <article class="stat-card">
         <p class="stat-label">Choferes online</p>
         <p class="stat-value">{{ driversOnline.length }}</p>
@@ -36,7 +37,7 @@
 
     <section class="card">
       <div class="card-header">
-        <h2>Usuarios</h2>
+        <h2>Staff</h2>
         <input
           v-model.trim="userSearch"
           type="search"
@@ -88,7 +89,76 @@
       <p v-if="!isLoading && !errorMessage && filteredUsers.length === 0" class="empty-message">
         No hay usuarios para ese filtro
       </p>
+
+      <div class="card-footer">
+        <button class="btn-all-users" @click="showAllUsersModal = true">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Listado de usuarios
+          <span class="btn-badge">{{ users.length }}</span>
+        </button>
+      </div>
     </section>
+
+    <Teleport to="body">
+      <div v-if="showAllUsersModal" class="modal-backdrop" @click.self="showAllUsersModal = false">
+        <div class="modal">
+          <div class="modal-header">
+            <h2>Listado de usuarios</h2>
+            <button class="modal-close" @click="showAllUsersModal = false" aria-label="Cerrar">✕</button>
+          </div>
+          <div class="modal-search">
+            <input
+              v-model.trim="userSearch"
+              type="search"
+              class="search-input"
+              placeholder="Buscar por nombre, email o telefono"
+            />
+          </div>
+          <div class="modal-body">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th>Email</th>
+                  <th>Telefono</th>
+                  <th>Rol</th>
+                  <th>Fecha de creacion</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="user in filteredAllUsers" :key="user.id">
+                  <td>{{ user.name || '-' }}</td>
+                  <td class="td-email">{{ user.email || '-' }}</td>
+                  <td>{{ user.phone || '-' }}</td>
+                  <td>
+                    <div class="role-selector">
+                      <button
+                        :class="['role-badge', user.role, 'clickable']"
+                        @click="toggleRoleSelector(user.id)"
+                      >
+                        {{ user.role || 'client' }}
+                      </button>
+                      <div v-if="selectedUserId === user.id" class="role-dropdown">
+                        <button
+                          v-for="role in availableRoles"
+                          :key="role"
+                          :class="['role-option', { active: user.role === role }]"
+                          @click="changeRole(user, role)"
+                        >
+                          {{ role }}
+                        </button>
+                      </div>
+                    </div>
+                  </td>
+                  <td>{{ formatDate(user.created_at) }}</td>
+                </tr>
+              </tbody>
+            </table>
+            <p v-if="filteredAllUsers.length === 0" class="empty-message">No hay usuarios para ese filtro</p>
+          </div>
+        </div>
+      </div>
+    </Teleport>
 
     <section class="card">
       <h2>Choferes online</h2>
@@ -195,14 +265,29 @@ let toastTimer = null
 let realtimeRefreshTimer = null
 const realtimeChannels = []
 
+const showAllUsersModal = ref(false)
+
 const filteredUsers = computed(() => {
+  const query = userSearch.value.toLowerCase()
+  const staffUsers = users.value.filter((u) => u.role === 'admin' || u.role === 'driver')
+  if (!query) return staffUsers
+
+  return staffUsers.filter((user) => {
+    const name = String(user.name || '').toLowerCase()
+    const phone = String(user.phone || '').toLowerCase()
+    return name.includes(query) || phone.includes(query)
+  })
+})
+
+const filteredAllUsers = computed(() => {
   const query = userSearch.value.toLowerCase()
   if (!query) return users.value
 
   return users.value.filter((user) => {
     const name = String(user.name || '').toLowerCase()
     const phone = String(user.phone || '').toLowerCase()
-    return name.includes(query) || phone.includes(query)
+    const email = String(user.email || '').toLowerCase()
+    return name.includes(query) || phone.includes(query) || email.includes(query)
   })
 })
 
@@ -913,6 +998,120 @@ h1 {
   background: #dc2626;
 }
 
+.card-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.btn-all-users {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: #0f172a;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btn-all-users:hover {
+  background: #1e293b;
+}
+
+.btn-badge {
+  background: #334155;
+  color: #e2e8f0;
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+/* Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal {
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(15, 23, 42, 0.25);
+  width: 100%;
+  max-width: 860px;
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.modal-close {
+  background: none;
+  border: none;
+  font-size: 1rem;
+  cursor: pointer;
+  color: #64748b;
+  padding: 4px 8px;
+  border-radius: 6px;
+  line-height: 1;
+}
+
+.modal-close:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.modal-search {
+  padding: 12px 20px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.modal-search .search-input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.modal-body {
+  overflow-y: auto;
+  padding: 0 20px 20px;
+}
+
+.modal-body .data-table {
+  margin-top: 12px;
+}
+
+.td-email {
+  font-size: 0.85rem;
+  color: #475569;
+}
+
 @media (max-width: 720px) {
   .header,
   .card-header {
@@ -930,6 +1129,15 @@ h1 {
   .trip-filter {
     width: 100%;
     min-width: 0;
+  }
+
+  .card-footer {
+    justify-content: stretch;
+  }
+
+  .btn-all-users {
+    width: 100%;
+    justify-content: center;
   }
 }
 </style>
