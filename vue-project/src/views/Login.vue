@@ -4,35 +4,40 @@
       <img class="logo" src="/assets/Portexlogo.JPG" alt="Portex logo" />
     </div>
 
-    <h1 class="title">Inicio de Sesión</h1>
+    <div class="glass-card form-card">
+      <h1 class="title">Inicio de Sesión</h1>
 
-    <div class="form-wrapper">
-      <div class="input-group">
-        <label class="input-label">Email</label>
-        <input v-model="email" type="email" class="styled-input" placeholder="Introduce tu email" @keyup.enter="login" />
-      </div>
-
-      <div class="input-group">
-        <label class="input-label">Contraseña</label>
-        <div class="password-wrapper">
-          <input :type="mostrarPassword ? 'text' : 'password'" v-model="password" class="styled-input" placeholder="Introduce tu contraseña" @keyup.enter="login" />
-          <button type="button" class="toggle-password" @click="mostrarPassword = !mostrarPassword">👁</button>
+      <div class="form-wrapper">
+        <div class="input-group">
+          <label class="input-label">Email</label>
+          <input v-model="email" type="email" class="modern-input" placeholder="Introduce tu email" @keyup.enter="login" />
         </div>
-      </div>
 
-      <div v-if="error" class="error-message">{{ error }}</div>
+        <div class="input-group">
+          <label class="input-label">Contraseña</label>
+          <div class="password-wrapper">
+            <input :type="mostrarPassword ? 'text' : 'password'" v-model="password" class="modern-input" placeholder="Introduce tu contraseña" @keyup.enter="login" />
+            <button type="button" class="toggle-password" @click="mostrarPassword = !mostrarPassword">
+              {{ mostrarPassword ? '🙈' : '👁' }}
+            </button>
+          </div>
+        </div>
 
-      <button class="primary-button" @click="login">
-        Iniciar Sesión
-      </button>
+        <div v-if="error" class="error-message">{{ error }}</div>
 
-      <button class="secondary-button" @click="irARegistrarse">
-        Registrarse
-      </button>
+        <button class="primary-button shimmer-btn" @click="login" :disabled="cargando">
+          <span v-if="cargando">Cargando...</span>
+          <span v-else>Iniciar Sesión</span>
+        </button>
 
-      <div class="contact-section">
-        <p>Contáctanos:</p>
-        <a href="tel:+34912345678" class="phone-number">+34 912 345 678</a>
+        <button class="secondary-button" @click="irARegistrarse">
+          Registrarse
+        </button>
+
+        <div class="contact-section">
+          <p>Contáctanos</p>
+          <a href="tel:+34912345678" class="phone-number">+34 912 345 678</a>
+        </div>
       </div>
     </div>
 
@@ -107,7 +112,7 @@ export default {
 
 
 <style scoped>
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap');
 
 :root {
   --portex-green: #7EDB76;
@@ -120,65 +125,90 @@ export default {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
   min-height: 100vh;
-  background-color: white;
-  padding-top: 40px;
+  background-color: #f8f9fa;
+  padding: 20px;
   position: relative;
   overflow: hidden;
 }
 
 .logo-container {
   margin-bottom: 20px;
+  z-index: 10;
 }
 
 .logo {
-  max-width: 200px;
+  max-width: 180px;
   height: auto;
+  border-radius: 20px;
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+  border-radius: 24px;
+  padding: 40px 30px;
+  width: 100%;
+  max-width: 400px;
+  z-index: 10;
+  animation: fadeInUp 0.5s ease backwards;
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .title {
   font-weight: 800;
   text-transform: uppercase;
-  font-size: 1.2rem;
-  letter-spacing: 2px;
+  font-size: 1.4rem;
+  letter-spacing: 1px;
   margin-bottom: 30px;
-  color: black;
+  color: #333;
   text-align: center;
 }
 
 .form-wrapper {
-  width: 85%;
-  max-width: 350px;
-  z-index: 10;
   display: flex;
   flex-direction: column;
   gap: 15px;
 }
 
 .input-group {
-  margin-bottom: 20px;
+  margin-bottom: 15px;
 }
 
 .input-label {
   display: block;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   font-weight: 700;
-  margin-bottom: 5px;
-  text-align: center;
+  margin-bottom: 8px;
+  color: #666;
+  margin-left: 5px;
 }
 
-.styled-input {
+.modern-input {
   width: 100%;
-  padding: 15px;
-  border: 2px solid black;
-  border-radius: 30px;
+  padding: 14px 18px;
+  border: 2px solid #eee;
+  border-radius: 16px;
   font-family: 'Montserrat', sans-serif;
   font-size: 1rem;
-  background-color: white;
+  background-color: #fcfcfc;
   outline: none;
-  text-align: center;
-  box-sizing: border-box;
+  transition: all 0.3s ease;
+  color: #333;
+}
+
+.modern-input:focus {
+  border-color: #7EDB76;
+  background: white;
+  box-shadow: 0 0 0 4px rgba(126, 219, 118, 0.15);
 }
 
 .password-wrapper {
@@ -193,59 +223,115 @@ export default {
   background: none;
   border: none;
   cursor: pointer;
-  font-size: 1rem;
+  font-size: 1.2rem;
+  opacity: 0.5;
+  transition: opacity 0.2s;
+}
+
+.toggle-password:hover {
+  opacity: 1;
 }
 
 .error-message {
-  background-color: #ff6b6b;
-  color: white;
-  padding: 10px 15px;
-  border-radius: 5px;
-  margin-bottom: 15px;
+  background-color: #ffebee;
+  color: #c62828;
+  padding: 12px;
+  border-radius: 12px;
+  margin-bottom: 10px;
   text-align: center;
   font-weight: 600;
+  font-size: 0.9rem;
+  border: 1px solid #ffcdd2;
 }
 
 .primary-button {
   width: 100%;
-  padding: 15px;
+  padding: 16px;
   background-color: #7EDB76;
-  border: 2px solid black;
+  color: #000;
+  border: none;
   border-radius: 30px;
-  font-family: 'Montserrat', sans-serif;
   font-weight: 800;
   font-size: 1rem;
   text-transform: uppercase;
-  color: black;
   cursor: pointer;
-  box-shadow: 0 4px 0 rgba(0,0,0,0.1);
-  transition: transform 0.1s ease;
-  margin-bottom: 10px;
-  margin-top: 25px;
+  box-shadow: 0 10px 20px -5px rgba(126, 219, 118, 0.4);
+  transition: all 0.2s ease;
+  margin-top: 10px;
+}
+
+.primary-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 15px 25px -5px rgba(126, 219, 118, 0.5);
 }
 
 .primary-button:active {
-  transform: translateY(2px);
-  box-shadow: none;
+  transform: scale(0.98);
+}
+
+.primary-button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.shimmer-btn {
+  background: linear-gradient(90deg, #7EDB76 0%, #a5f09e 50%, #7EDB76 100%);
+  background-size: 200% 100%;
+  animation: shimmer 3s infinite linear;
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.secondary-button {
+  width: 100%;
+  padding: 14px;
+  background-color: transparent;
+  border: 2px solid #eee;
+  border-radius: 30px;
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: #666;
+  cursor: pointer;
+  margin-top: 10px;
+  transition: all 0.2s;
+}
+
+.secondary-button:hover {
+  border-color: #ccc;
+  color: #333;
+  background: #fff;
 }
 
 .contact-section {
   text-align: center;
-  margin-top: 10px;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid #eee;
 }
 
 .contact-section p {
   margin: 0;
+  font-size: 0.8rem;
+  color: #888;
   font-weight: 600;
 }
 
 .phone-number {
   display: block;
-  font-size: 1.2rem;
+  font-size: 1.1rem;
   font-weight: 800;
-  color: black;
+  color: #333;
   text-decoration: none;
   margin-top: 5px;
+  transition: color 0.2s;
+}
+
+.phone-number:hover {
+  color: #7EDB76;
 }
 
 .geometric-footer {
@@ -269,6 +355,7 @@ export default {
   border-right: 150px solid transparent;
   border-bottom: 250px solid #7EDB76;
   z-index: 3;
+  opacity: 0.9;
 }
 
 .triangle-black-left {
@@ -280,6 +367,7 @@ export default {
   border-right: 150px solid transparent;
   border-bottom: 150px solid black;
   z-index: 2;
+  opacity: 0.8;
 }
 
 .triangle-black-right {
@@ -291,20 +379,6 @@ export default {
   border-left: 150px solid transparent;
   border-bottom: 150px solid black;
   z-index: 2;
-}
-
-.secondary-button {
-  width: 100%;
-  padding: 15px;
-  background-color: white;
-  border: 2px solid black;
-  border-radius: 30px;
-  font-family: 'Montserrat', sans-serif;
-  font-weight: 800;
-  font-size: 1rem;
-  text-transform: uppercase;
-  color: black;
-  cursor: pointer;
-  margin-top: 8px;
+  opacity: 0.8;
 }
 </style>

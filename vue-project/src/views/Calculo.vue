@@ -130,191 +130,240 @@ function volverInicio() {
 
     <!-- PANTALLA COMPLETA DE CARGA -->
     <div v-if="cargando" class="cargandoPantalla">
-      <h1>Calculando tu presupuesto...</h1>
-      <p>Por favor espera unos segundos</p>
+      <div class="loader-circle"></div>
+      <h1>Calculando...</h1>
+      <p>Buscando la mejor ruta para ti</p>
     </div>
 
     <!-- RESULTADO FINAL -->
-    <div v-else>
-      <h1>Ya calculamos su porte!</h1>
+    <div v-else class="resultado-container glass-card">
+      <div class="success-icon">✅</div>
+      <h1>¡Presupuesto Listo!</h1>
 
-      <p><strong>Distancia desde el camión al origen:</strong></p>
-      <h2>{{ kmCamionAOrigen }} km</h2>
+      <div class="stats-grid">
+        <div class="stat-item">
+          <span class="label">Distancia Camión</span>
+          <span class="value">{{ kmCamionAOrigen }} km</span>
+        </div>
+        <div class="stat-item">
+          <span class="label">Trayecto</span>
+          <span class="value">{{ kmTrayecto }} km</span>
+        </div>
+        <div class="stat-item full">
+          <span class="label">Distancia Total</span>
+          <span class="value highlight">{{ kmTotal }} km</span>
+        </div>
+      </div>
 
-      <p><strong>Distancia del porte (origen → destino):</strong></p>
-      <h2>{{ kmTrayecto }} km</h2>
+      <div class="price-container">
+        <p class="price-label">Precio Estimado</p>
+        <h2 class="price-value">€{{ precio }}</h2>
+      </div>
 
-      <p><strong>Distancia total:</strong></p>
-      <h2>{{ kmTotal }} km</h2>
-
-      <p><strong>Precio total:</strong></p>
-      <h2>€{{ precio }}</h2>
-
-      <button class="aceptarPorte" @click="aceptarPorte">Aceptar Porte</button>
-      <button class="volverAlInicio" @click="volverInicio">Volver al Inicio</button>
+      <div class="actions">
+        <button class="aceptarPorte shimmer-btn" @click="aceptarPorte">
+          ACEPTAR PORTE
+        </button>
+        <button class="volverAlInicio" @click="volverInicio">
+          Cancelar
+        </button>
+      </div>
     </div>
   </div>
 </template>
 
 
 <style>
-.cargandoPantalla {
-  position: fixed;
-  inset: 0;
-  background: white;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  font-size: 24px;
-  z-index: 9999;
-  text-align: center;
+.loader-circle {
+  width: 50px;
+  height: 50px;
+  border: 5px solid rgba(126, 219, 118, 0.3);
+  border-top-color: #7EDB76;
+  border-radius: 50%;
+  animation: spin 1s infinite linear;
+  margin-bottom: 20px;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 </style>
 
 <style scoped>
-/* Importamos una fuente similar a la de la imagen (Montserrat o similar sans-serif) */
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap');
 
-/* Variables de color basadas en tu imagen */
 :root {
-  --portex-green: #7EDB76; /* Verde lima */
+  --portex-green: #7EDB76;
   --portex-black: #000000;
   --portex-white: #ffffff;
-  --portex-light-gray: #f5f5f5;
 }
 
-/* Contenedor principal para el diseño y tipografía */
 .calculo {
   font-family: 'Montserrat', sans-serif;
-  padding: 30px 20px;
-  max-width: 500px;
-  margin: 0 auto;
-  text-align: center;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #f8f9fa;
+  padding: 20px;
 }
 
-/* -------------------------------------- */
-/* ## ESTILO PANTALLA DE CARGA (Loading) */
-/* -------------------------------------- */
+.glass-card {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+  border-radius: 30px;
+  padding: 40px 30px;
+  width: 100%;
+  max-width: 400px;
+  text-align: center;
+  animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+
 .cargandoPantalla {
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  min-height: 80vh; /* Altura mínima para centrar en la pantalla */
+  text-align: center;
 }
 
 .cargandoPantalla h1 {
-  font-size: 2rem;
+  font-size: 1.5rem;
   font-weight: 800;
-  color: var(--portex-black);
-  text-transform: uppercase;
-  margin-bottom: 15px;
+  color: #333;
+  margin-bottom: 5px;
 }
 
 .cargandoPantalla p {
-  font-size: 1.1rem;
-  color: #555;
-  animation: pulse 1.5s infinite; /* Animación simple para dar vida */
+  color: #888;
 }
 
-@keyframes pulse {
-  0% { opacity: 0.7; }
-  50% { opacity: 1; }
-  100% { opacity: 0.7; }
+.success-icon {
+  font-size: 3rem;
+  margin-bottom: 15px;
+  animation: bounce 1s infinite;
 }
 
-/* -------------------------------------- */
-/* ## ESTILO RESULTADO FINAL */
-/* -------------------------------------- */
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
 
-/* Título principal de resultado */
-.calculo h1 {
-  font-size: 1.5rem;
+.resultado-container h1 {
+  font-size: 1.6rem;
   font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 2px;
-  margin-bottom: 40px;
-  color: var(--portex-green);
-  border-bottom: 3px solid var(--portex-black);
-  padding-bottom: 10px;
+  color: #333;
+  margin-bottom: 30px;
 }
 
-/* Estilo para las etiquetas de distancia/precio */
-.calculo p {
-  font-size: 0.95rem;
-  font-weight: 600;
-  text-align: left;
-  margin-top: 20px;
-  margin-bottom: 5px;
-  padding-left: 10px; /* Separación visual de los bordes */
-  color: var(--portex-black);
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+  margin-bottom: 30px;
 }
 
-/* Estilo para los valores (km y precio) */
-.calculo h2 {
-  font-size: 1.8rem;
-  font-weight: 700;
-  background-color: var(--portex-light-gray);
-  border: 2px solid var(--portex-black);
-  border-radius: 15px;
-  padding: 15px 10px;
-  margin-bottom: 10px;
-  text-align: center;
-  color: var(--portex-black);
-  box-shadow: 0 4px 0 rgba(0,0,0,0.1);
-}
-
-/* Estilo específico para el Precio (más resaltado) */
-.calculo h2:last-of-type {
-  font-size: 2.2rem;
-  font-weight: 900;
-  background-color: var(--portex-green);
-  color: var(--portex-black);
-  border: 3px solid var(--portex-black);
-  margin-top: 30px;
-}
-
-/* -------------------------------------- */
-/* ## BOTONES */
-/* -------------------------------------- */
-.aceptarPorte,
-.volverAlInicio {
-  width: 100%;
+.stat-item {
+  background: #f9f9f9;
   padding: 15px;
-  font-family: 'Montserrat', sans-serif;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.stat-item.full {
+  grid-column: span 2;
+  background: #e8f5e9;
+}
+
+.label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #888;
+  text-transform: uppercase;
+}
+
+.value {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #333;
+}
+
+.value.highlight {
+  color: #2e7d32;
+}
+
+.price-container {
+  margin-bottom: 30px;
+}
+
+.price-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #888;
+  margin-bottom: 5px;
+}
+
+.price-value {
+  font-size: 3rem;
+  font-weight: 800;
+  color: #333;
+  line-height: 1;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.aceptarPorte {
+  width: 100%;
+  padding: 16px;
+  border: none;
+  border-radius: 30px;
   font-weight: 800;
   font-size: 1rem;
-  text-transform: uppercase;
-  border-radius: 30px;
-  border: 2px solid var(--portex-black);
   cursor: pointer;
-  transition: transform 0.1s ease, background-color 0.2s;
-  margin-top: 15px;
-}
-
-/* Botón Aceptar Porte (Primario: Verde) */
-.aceptarPorte {
-  background-color: var(--portex-green);
-  color: var(--portex-black);
-  box-shadow: 0 4px 0 rgba(0,0,0,0.5);
-  margin-top: 40px; /* Separación extra */
+  color: #000;
+  box-shadow: 0 10px 20px rgba(126, 219, 118, 0.3);
+  transition: transform 0.2s;
 }
 
 .aceptarPorte:active {
-  transform: translateY(2px);
-  box-shadow: 0 2px 0 rgba(0,0,0,0.5);
+  transform: scale(0.98);
 }
 
-/* Botón Volver al Inicio (Secundario: Blanco/Esquema) */
+.shimmer-btn {
+  background: linear-gradient(90deg, #7EDB76 0%, #a5f09e 50%, #7EDB76 100%);
+  background-size: 200% 100%;
+  animation: shimmer 3s infinite linear;
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
 .volverAlInicio {
-  background-color: var(--portex-white);
-  color: var(--portex-black);
-  box-shadow: 0 4px 0 rgba(0,0,0,0.1);
+  background: transparent;
+  border: none;
+  color: #888;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 10px;
 }
 
-.volverAlInicio:active {
-  transform: translateY(2px);
-  box-shadow: 0 2px 0 rgba(0,0,0,0.1);
+.volverAlInicio:hover {
+  color: #333;
 }
 </style>

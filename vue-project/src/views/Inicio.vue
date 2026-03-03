@@ -12,15 +12,21 @@
     <div class="contenido">
 
       <!-- TAB PORTES -->
-    <transition name="slide" mode="out-in">
-    <div :key="tabActiva">
+    <transition name="fade-slide" mode="out-in">
+    <div :key="tabActiva" class="tab-content">
       <div v-if="tabActiva === 'portes'">
 
         <div v-if="portesActivos.length > 0">
           <h2 class="subtitle">Portes Activos</h2>
 
           <div class="portes-list">
-            <div v-for="porte in portesActivos" :key="porte.id" class="porte-card" @click="abrirPorte(porte)">
+            <div 
+              v-for="(porte, index) in portesActivos" 
+              :key="porte.id" 
+              class="porte-card glass-card" 
+              :style="{ animationDelay: `${index * 0.1}s` }"
+              @click="abrirPorte(porte)"
+            >
               <div class="porte-header">
                 <span class="porte-destino">📍 {{ porte.destino }}</span>
                 <span class="porte-estado" :class="porte.estado">{{ porte.estado === 'en_progreso' ? 'En camino' : porte.estado }}</span>
@@ -45,7 +51,7 @@
           </p>
         </div>
 
-        <button class="primary-button" @click="animarYRedirigir">
+        <button class="primary-button shimmer-btn" @click="animarYRedirigir">
           CALCULAR UN PRESUPUESTO
         </button>
 
@@ -55,7 +61,13 @@
       <div v-else-if="tabActiva === 'historial'">
         <h2 class="subtitle">Historial</h2>
         <div v-if="portesHistorial.length > 0" class="portes-list">
-          <div v-for="porte in portesHistorial" :key="porte.id" class="porte-card" @click="abrirPorte(porte)">
+          <div 
+            v-for="(porte, index) in portesHistorial" 
+            :key="porte.id" 
+            class="porte-card glass-card"
+            :style="{ animationDelay: `${index * 0.1}s` }"
+            @click="abrirPorte(porte)"
+          >
             <div class="porte-header">
               <span class="porte-destino">📍 {{ porte.destino }}</span>
               <span class="porte-estado" :class="porte.estado">{{ porte.estado }}</span>
@@ -65,36 +77,38 @@
             </div>
           </div>
         </div>
-        <p v-else>No hay viajes completados todavía.</p>
+        <div v-else class="empty-state">
+          <p>No hay viajes completados todavía.</p>
+        </div>
       </div>
 
       <!-- TAB CUENTA -->
       <div v-else-if="tabActiva === 'cuenta'" class="cuenta-container">
 
         <div class="perfil-header">
-          <img v-if="usuario?.avatar" :src="usuario.avatar" />
-          <span v-else>👤</span>
-
-
+          <div class="avatar-circle">
+            <img v-if="usuario?.avatar" :src="usuario.avatar" />
+            <span v-else>👤</span>
+          </div>
         </div>
 
-        <div class="info-card">
+        <div class="info-card glass-card">
           <div class="info-item">
-            <p class="label">Email:</p>
+            <p class="label">Email</p>
             <p class="value">{{ usuario?.email || "-" }}</p>
           </div>
 
           <div class="divider"></div>
 
           <div class="info-item">
-            <p class="label">Tipo de cuenta:</p>
+            <p class="label">Tipo de cuenta</p>
             <p class="value">{{ usuario?.role || "-" }}</p>
           </div>
         </div>
 
-        <button class="changePass-button" @click="mostrarModalPassword = true">🔐 Cambiar contraseña</button>
+        <button class="changePass-button glass-btn" @click="mostrarModalPassword = true">🔐 Cambiar contraseña</button>
 
-        <button class="logout-button" @click="cerrarSesion">🚪 Cerrar sesión</button>
+        <button class="logout-button glass-btn danger" @click="cerrarSesion">🚪 Cerrar sesión</button>
 
       </div>
     </div>
@@ -115,56 +129,76 @@
 
     <!-- NAVBAR INFERIOR -->
      
-    <div class="bottom-nav" ref="navbar">
-      <div class="nav-indicator" :style="{ width: '33.33%', transform: `translateX(${indicatorIndex * 100}%)` }"></div>
+    <div class="bottom-nav-container">
+      <div class="bottom-nav glass-nav" ref="navbar">
+        <div class="nav-indicator" :style="{ width: '33.33%', transform: `translateX(${indicatorIndex * 100}%)` }"></div>
 
-      <button ref="portes" :class="{ activo: tabActiva === 'portes' }" @click="cambiarTab('portes', $event)">
-        🚛
-        <span>Portes</span>
-      </button>
+        <button ref="portes" :class="{ activo: tabActiva === 'portes' }" @click="cambiarTab('portes', $event)">
+          <span class="nav-icon">🚛</span>
+          <span class="nav-label">Portes</span>
+        </button>
 
-      <button ref="historial" :class="{ activo: tabActiva === 'historial' }" @click="cambiarTab('historial', $event)">
-        🕓
-        <span>Historial</span>
-      </button>
+        <button ref="historial" :class="{ activo: tabActiva === 'historial' }" @click="cambiarTab('historial', $event)">
+          <span class="nav-icon">🕓</span>
+          <span class="nav-label">Historial</span>
+        </button>
 
-      <button ref="cuenta" :class="{ activo: tabActiva === 'cuenta' }" @click="cambiarTab('cuenta', $event)">
-
-        👤
-        <span>Cuenta</span>
-      </button>
+        <button ref="cuenta" :class="{ activo: tabActiva === 'cuenta' }" @click="cambiarTab('cuenta', $event)">
+          <span class="nav-icon">👤</span>
+          <span class="nav-label">Cuenta</span>
+        </button>
+      </div>
     </div>
     
     <!-- Modal para el cambio de contraseña-->
 
-    <div v-if="mostrarModalPassword" class="modal-overlay">
-      <div class="modal">
+    <div v-if="mostrarModalPassword" class="modal-overlay glass-overlay">
+      <div class="modal glass-card">
         <h3>Cambiar contraseña</h3>
 
-        <input type="password" v-model="nuevaPassword" placeholder="Nueva contraseña" />
-        <input type="password" v-model="confirmNuevaPassword" placeholder="Confirmar contraseña" />
+        <div class="input-group">
+          <input type="password" v-model="nuevaPassword" placeholder="Nueva contraseña" class="modern-input" />
+        </div>
+        <div class="input-group">
+          <input type="password" v-model="confirmNuevaPassword" placeholder="Confirmar contraseña" class="modern-input" />
+        </div>
 
-        <button @click="guardarPassword">Guardar</button>
-        <button @click="mostrarModalPassword = false">Cancelar</button>
+        <div class="modal-actions">
+          <button class="primary-button small" @click="guardarPassword">Guardar</button>
+          <button class="secondary-button small" @click="mostrarModalPassword = false">Cancelar</button>
+        </div>
       </div>
     </div>
 
 
     <!--Mosal para los portes-->
-    <div v-if="mostrarModalPorte" class="modal-overlay">
-      <div class="modal">
+    <div v-if="mostrarModalPorte" class="modal-overlay glass-overlay">
+      <div class="modal glass-card">
         <h3>Detalles del Porte</h3>
 
-        <p><strong>Origen:</strong> {{  porteSeleccionado.origen }}</p>
-        <p><strong>Destino:</strong> {{  porteSeleccionado.destino }}</p>
-        <p><strong>Fecha:</strong> {{ formatearFecha(porteSeleccionado.fecha) }}</p>
-        <p><strong>Estado:</strong> {{ porteSeleccionado.estado }}</p>
-        <p><strong>Km:</strong> {{  porteSeleccionado.kmTotal }}</p>
-        <p><strong>Precio:</strong> €{{ porteSeleccionado.precio }}</p>
+        <div class="detail-row">
+          <strong>Origen:</strong> <span>{{  porteSeleccionado.origen }}</span>
+        </div>
+        <div class="detail-row">
+          <strong>Destino:</strong> <span>{{  porteSeleccionado.destino }}</span>
+        </div>
+        <div class="detail-row">
+          <strong>Fecha:</strong> <span>{{ formatearFecha(porteSeleccionado.fecha) }}</span>
+        </div>
+        <div class="detail-row">
+          <strong>Estado:</strong> <span class="status-badge" :class="porteSeleccionado.estado">{{ porteSeleccionado.estado }}</span>
+        </div>
+        <div class="detail-row">
+          <strong>Km:</strong> <span>{{  porteSeleccionado.kmTotal }}</span>
+        </div>
+        <div class="detail-row price">
+          <strong>Precio:</strong> <span>€{{ porteSeleccionado.precio }}</span>
+        </div>
 
-        <button class="cerrarModalPorte" @click="mostrarModalPorte = false">Cerrar</button>
+        <button v-if="porteSeleccionado.estado === 'en_progreso'" class="rastrear-btn shimmer-btn" @click="irARastreo">🚛 Rastrear camión</button>
+        
+        <button class="secondary-button" @click="mostrarModalPorte = false">Cerrar</button>
 
-        <button v-if="porteSeleccionado.estado === 'en_progreso'" class="rastrear-btn" @click="irARastreo">🚛 Rastrear camión</button>
       </div>
 
     </div>
@@ -172,7 +206,7 @@
     <!-- Burbuja de contacto flotante -->
 
     <div class="burbujaDeContacto">
-      <div class="menuContacto" :class="{ open: mostrarContacto}">
+      <div class="menuContacto glass-card" :class="{ open: mostrarContacto}">
         <a href="tel:+34670424679">📞 Llamar</a>
         <a href="https://wa.me/34670424679?text=Hola%20tengo%20una%20consulta">💬 WhatsApp</a>
       </div>
@@ -406,189 +440,7 @@ button:active {
   transform: scale(0.96);
 }
 
-/*Boton de rastreo*/
-.rastrear-btn {
-  width: 100%;
-  margin-top: 15px;
-  padding: 14px;
-  border: none;
-  border-radius: 30px;
-  font-weight: 800;
-  background: linear-gradient(135deg, #7EDB76, #5ccf63);
-  color: white;
-  cursor: pointer;
-  transition: all 0.25s ease;
-  box-shadow: 0 6px 15px rgba(126,219,118,0.4);
-}
-
-@keyframes aparecer {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.rastrear-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 20px rgba(126,219,118,0.6);
-}
-
-
-/* Modal de cambio de contraseña */
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.5);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 9999;  /* 👈 clave */
-}
-
-.modal {
-  background: white;
-  padding: 20px;
-  border-radius: 15px;
-  width: 85%;
-  max-width: 350px;
-}
-
-.app-container {
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  font-family: 'Montserrat', sans-serif;
-  position: relative;
-  min-height: 100vh;
-  overflow-x: hidden;
-}
-
-.header {
-  text-align: center;
-  padding: 20px 0;
-}
-
-.logo {
-  max-width: 150px;
-}
-
-.title {
-  font-size: 0.9rem;
-  font-weight: 700;
-  letter-spacing: 1px;
-  color: #444;
-}
-
-.contenido {
-  flex: 1;
-  overflow-y: auto;
-  padding: 20px;
-  position: relative;
-  z-index: 2;
-  padding-bottom: 100px; /* para que no choque con navbar */
-}
-
-.subtitle {
-  margin-bottom: 15px;
-  font-weight: 700;
-}
-
-.bottom-nav {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: 70px;
-  background: white;
-  display: flex;
-  justify-content: space-around;
-  align-items: center;
-  border-top: 1px solid #eee;
-  z-index: 100;
-  backdrop-filter: blur(8px);
-  background: rgba(255,255,255,0.9);
-}
-
-.bottom-nav {
-  position: fixed;
-  overflow: hidden;   /* 👈 evita que el indicador se salga */
-}
-
-/* Estilos para los botones de navegación */
-.bottom-nav button {
-  background: none;
-  border: none;
-  font-family: 'Montserrat', sans-serif;
-  font-weight: 600;
-  font-size: 0.75rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  color: #999;
-  cursor: pointer;
-  flex: 1;
-  transition: color 0.3s ease;
-}
-
-.bottom-nav button.activo {
-  color: #7EDB76;
-}
-
-.nav-indicator {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  height: 4px;
-  background-color: #7EDB76;
-  transition: all 0.3s ease;
-}
-
-.no-portes {
-  text-align: center;
-}
-
-.no-portes-img {
-  width: clamp(200px, 80%, 350px);
-  margin: 20px auto;
-}
-
-.primary-button {
-  width: 100%;
-  padding: 15px;
-  background-color: #7EDB76;
-  border: 2px solid black;
-  border-radius: 30px;
-  font-weight: 800;
-  margin-top: 15px;
-}
-
-.moverCamioneta {
-  animation: moverIzquierda 0.8s ease forwards;
-}
-
-@keyframes moverIzquierda {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-300px); opacity: 0; }
-}
-
-.geometric-footer {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: 35vh; /* Ocupa el 35% inferior */
-  z-index: 1;
-  pointer-events: none; /* Para que no interfiera con clicks si hay algo */
-}
-
-
-/* Fade de aparición */
-@keyframes fadeInBg {
+@keyframes fadeInUp {
   from {
     opacity: 0;
     transform: translateY(20px);
@@ -599,7 +451,505 @@ button:active {
   }
 }
 
-/* Triángulo verde central */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+  border-radius: 24px;
+}
+
+.glass-nav {
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 -4px 20px rgba(0,0,0,0.05);
+}
+
+.glass-overlay {
+  background: rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.primary-button {
+  width: 100%;
+  padding: 16px;
+  background-color: #7EDB76;
+  color: #000;
+  border: none;
+  border-radius: 30px;
+  font-weight: 800;
+  font-size: 1rem;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+  box-shadow: 0 10px 20px -5px rgba(126, 219, 118, 0.4);
+  position: relative;
+  overflow: hidden;
+  margin-top: 20px;
+}
+
+.primary-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 15px 25px -5px rgba(126, 219, 118, 0.5);
+}
+
+.shimmer-btn {
+  background: linear-gradient(90deg, #7EDB76 0%, #9eff96 50%, #7EDB76 100%);
+  background-size: 200% 100%;
+  animation: shimmer 3s infinite linear;
+}
+
+.secondary-button {
+  width: 100%;
+  padding: 14px;
+  background: #f5f5f5;
+  color: #333;
+  border: none;
+  border-radius: 30px;
+  font-weight: 700;
+  cursor: pointer;
+  margin-top: 10px;
+}
+
+.small {
+  width: auto;
+  min-width: 100px;
+  padding: 10px 20px;
+  font-size: 0.9rem;
+}
+
+.modern-input {
+  width: 100%;
+  padding: 14px 18px;
+  border: 2px solid #eee;
+  border-radius: 16px;
+  font-family: inherit;
+  font-size: 1rem;
+  transition: all 0.3s ease;
+  background: #f9f9f9;
+}
+
+.modern-input:focus {
+  outline: none;
+  border-color: #7EDB76;
+  background: white;
+  box-shadow: 0 0 0 4px rgba(126, 219, 118, 0.15);
+}
+
+.app-container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  font-family: 'Montserrat', sans-serif;
+  position: relative;
+  overflow-x: hidden;
+  background: #f8f9fa;
+}
+
+.header {
+  text-align: center;
+  padding: 20px 0 10px;
+  z-index: 10;
+}
+
+.logo {
+  max-width: 140px;
+  border-radius: 20px;
+}
+
+.title {
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: #333;
+  margin-top: 10px;
+  opacity: 0.7;
+}
+
+.contenido {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  padding-bottom: 120px;
+  position: relative;
+  z-index: 2;
+}
+
+.subtitle {
+  margin-bottom: 20px;
+  font-weight: 800;
+  font-size: 1.4rem;
+  color: #1a1a1a;
+}
+
+.portes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.porte-card {
+  padding: 20px;
+  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+  border-left: 6px solid #7EDB76;
+  cursor: pointer;
+  animation: fadeInUp 0.5s ease backwards;
+}
+
+.porte-card:hover {
+  transform: translateY(-4px) scale(1.02);
+  box-shadow: 0 15px 30px rgba(0,0,0,0.08);
+}
+
+.porte-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.porte-destino {
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: #000;
+}
+
+.porte-estado {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 20px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.porte-estado.pendiente { background: #FFF8E1; color: #F57F17; }
+.porte-estado.en_progreso { background: #E3F2FD; color: #1976D2; }
+.porte-estado.completado { background: #E8F5E9; color: #388E3C; }
+.porte-estado.cancelado { background: #FFEBEE; color: #D32F2F; }
+
+.porte-info p {
+  margin: 0;
+  color: #666;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.no-portes {
+  text-align: center;
+  padding: 40px 20px;
+}
+
+.no-portes-img {
+  width: clamp(200px, 80%, 300px);
+  margin: 0 auto 20px;
+  filter: drop-shadow(0 10px 20px rgba(0,0,0,0.1));
+}
+
+.no-portes-text {
+  color: #888;
+  font-weight: 600;
+}
+
+.cuenta-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+}
+
+.avatar-circle {
+  width: 100px;
+  height: 100px;
+  background: #fff;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40px;
+  border: 4px solid #7EDB76;
+  box-shadow: 0 10px 30px rgba(126, 219, 118, 0.3);
+  overflow: hidden;
+}
+
+.avatar-circle img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.info-card {
+  width: 100%;
+  max-width: 400px;
+  padding: 24px;
+}
+
+.info-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.label {
+  font-weight: 600;
+  color: #888;
+}
+
+.value {
+  font-weight: 700;
+  color: #333;
+}
+
+.divider {
+  height: 1px;
+  background: rgba(0,0,0,0.05);
+  margin: 16px 0;
+}
+
+.glass-btn {
+  width: 100%;
+  max-width: 400px;
+  padding: 16px;
+  border-radius: 30px;
+  border: 1px solid rgba(0,0,0,0.1);
+  background: white;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+}
+
+.glass-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+}
+
+.glass-btn.danger {
+  color: #D32F2F;
+  border-color: rgba(211, 47, 47, 0.1);
+}
+
+.bottom-nav-container {
+  position: fixed;
+  bottom: 20px;
+  left: 0;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  z-index: 100;
+  pointer-events: none;
+}
+
+.bottom-nav {
+  pointer-events: auto;
+  width: 90%;
+  max-width: 400px;
+  height: 70px;
+  border-radius: 35px;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.bottom-nav button {
+  background: none;
+  border: none;
+  font-family: 'Montserrat', sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: #aaa;
+  cursor: pointer;
+  flex: 1;
+  z-index: 2;
+  transition: color 0.3s ease;
+}
+
+.nav-icon {
+  font-size: 1.2rem;
+  transition: transform 0.3s ease;
+}
+
+.nav-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.bottom-nav button.activo {
+  color: #333;
+}
+
+.bottom-nav button.activo .nav-icon {
+  transform: translateY(-2px);
+}
+
+.nav-indicator {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 100%;
+  background: rgba(126, 219, 118, 0.2);
+  border-radius: 35px;
+  transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+  z-index: 1;
+  transform-origin: left;
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+}
+
+.modal {
+  width: 90%;
+  max-width: 380px;
+  padding: 30px;
+  animation: fadeInUp 0.3s ease;
+}
+
+.modal h3 {
+  margin-top: 0;
+  margin-bottom: 20px;
+  font-size: 1.4rem;
+  text-align: center;
+}
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(0,0,0,0.05);
+}
+
+.detail-row.price {
+  margin-top: 10px;
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #7EDB76;
+  border-bottom: none;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.burbujaDeContacto {
+  position: fixed;
+  bottom: 110px;
+  right: 20px;
+  z-index: 999;
+}
+
+.botonContacto {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: none;
+  background: linear-gradient(135deg, #25D366, #128C7E);
+  color: white;
+  font-size: 24px;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(37, 211, 102, 0.4);
+  transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.botonContacto:hover {
+  transform: scale(1.1);
+}
+
+.menuContacto {
+  position: absolute;
+  bottom: 75px;
+  right: 0;
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  opacity: 0;
+  transform: translateY(20px) scale(0.9);
+  pointer-events: none;
+  transition: all 0.3s ease;
+  min-width: 150px;
+}
+
+.menuContacto.open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+.menuContacto a {
+  text-decoration: none;
+  color: #333;
+  font-weight: 600;
+  padding: 8px 12px;
+  border-radius: 10px;
+  transition: background 0.2s;
+}
+
+.menuContacto a:hover {
+  background: rgba(37, 211, 102, 0.1);
+  color: #128C7E;
+}
+
+.fade-slide-enter-active,
+.fade-slide-leave-active {
+  transition: all 0.3s ease;
+}
+
+.fade-slide-enter-from {
+  opacity: 0;
+  transform: translateX(20px);
+}
+
+.fade-slide-leave-to {
+  opacity: 0;
+  transform: translateX(-20px);
+}
+
+.rastrear-btn {
+  width: 100%;
+  margin-top: 20px;
+  padding: 14px;
+  border: none;
+  border-radius: 30px;
+  font-weight: 800;
+  color: white;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(126,219,118,0.4);
+  text-shadow: 0 1px 2px rgba(0,0,0,0.1);
+}
+
+.geometric-footer {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 35vh;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.5;
+}
+
 .triangle-green-center {
   position: absolute;
   bottom: 0;
@@ -613,7 +963,6 @@ button:active {
   z-index: 3;
 }
 
-/* Triángulos negros decorativos laterales */
 .triangle-black-left {
   position: absolute;
   bottom: 0;
@@ -635,370 +984,5 @@ button:active {
   border-bottom: 150px solid black;
   z-index: 2;
 }
-
-
-.triangle-black-right {
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  width: 0;
-  height: 0;
-
-  border-left: 18vw solid transparent;
-  border-bottom: 20vh solid rgba(0, 0, 0, 0.9);
-  
-}
-
-/* Movimiento sutil */
-@keyframes moverSuave {
-  from {
-    transform: translateY(0px);
-  }
-  to {
-    transform: translateY(-10px);
-  }
-}
-
-.cuenta-container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 20px;
-}
-
-.perfil-header {
-  text-align: center;
-  margin-top: 20px;
-}
-
-.avatar {
-  width: 80px;
-  height: 80px;
-  background: #f0f0f0;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 40px;
-  margin: 0 auto 10px auto;
-  border: 3px solid black;
-}
-
-.avatar img {
-  width: 80px;
-  height: 80px;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.nombre-usuario {
-  font-weight: 800;
-  margin: 0;
-}
-
-.rol-usuario {
-  font-size: 0.8rem;
-  letter-spacing: 2px;
-  color: gray;
-  margin: 0;
-}
-
-.info-card {
-  width: 100%;
-  max-width: 350px;
-  background: #f5f5f5;
-  padding: 20px;
-  border-radius: 20px;
-  box-shadow: 0 4px 10px rgba(0,0,0,0.05);
-}
-
-.info-item {
-  text-align: left;
-}
-
-.label {
-  font-weight: 700;
-  margin: 0;
-}
-
-.value {
-  margin: 5px 0;
-  color: #444;
-}
-
-.divider {
-  height: 1px;
-  background: #ddd;
-  margin: 15px 0;
-}
-
-.logout-button {
-  width: 100%;
-  max-width: 350px;
-  padding: 15px;
-  background-color: #ff5e5e;
-  border: none;
-  border-radius: 30px;
-  font-weight: 800;
-  color: white;
-  cursor: pointer;
-  transition: 0.2s ease;
-}
-
-.logout-button:hover {
-  transform: scale(1.02);
-}
-
-.changePass-button {
-  width: 100%;
-  max-width: 350px;
-  padding: 15px;
-  background-color: #7EDB76;
-  border: none;
-  border-radius: 30px;
-  font-weight: 800;
-  color: white;
-  cursor: pointer;
-  transition: 0.2s ease;
-}
-
-.changePass-button:hover {
-  transform: scale(1.02);
-}
-
-/* Transiciones para cambio de panel*/
-.slide-enter-active,
-.slide-leave-active {
-  transition: all 0.3s ease;
-}
-
-.slide-enter-from {
-  opacity: 0;
-  transform: translateX(30px);
-}
-
-.slide-leave-to {
-  opacity: 0;
-  transform: translateX(-30px);
-}
-
-/* Burbuja de contacto */
-.burbujaDeContacto {
-  position: fixed;
-  bottom: 90px; /* arriba de la navbar */
-  right: 20px;
-  z-index: 999;
-}
-
-.botonContacto {
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  border: none;
-  background-color: #25D366;
-  font-size: 24px;
-  cursor: pointer;
-  box-shadow: 0 5px 15px rgba(0,0,0,0.2);
-  transition: all 0.3s ease;
-  animation: pulso 2s infinite;
-}
-
-.botonContacto:hover {
-  transform: scale(1.1);
-}
-
-/* Cuando está abierto */
-.botonContacto.activo {
-  transform: rotate(45deg) scale(1.05);
-  animation: none;
-}
-
-@keyframes pulso {
-  0% {
-    box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.6);
-  }
-  70% {
-    box-shadow: 0 0 0 15px rgba(37, 211, 102, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(37, 211, 102, 0);
-  }
-}
-
-.menuContacto {
-  position: absolute;
-  bottom: 75px;
-  right: 0;
-  background: white;
-  border-radius: 15px;
-  padding: 15px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  opacity: 0;
-  transform: translateY(20px) scale(0.8);
-  pointer-events: none;
-  transition: all 0.3s ease;
-  box-shadow: 0 8px 25px rgba(0,0,0,0.2);
-}
-
-.menuContacto.open {
-  opacity: 1;
-  transform: translateY(0) scale(1);
-  pointer-events: auto;
-}
-
-.menuContacto a {
-  text-decoration: none;
-  color: black;
-  font-weight: 600;
-  transition: 0.2s ease;
-}
-
-.menuContacto a:hover {
-  transform: translateX(5px);
-  color: #25D366;
-}
-
-/* Estilos para porte activo */
-.portes-list {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-}
-
-.porte-card {
-  background: white;
-  border-radius: 20px;
-  padding: 18px;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.06);
-  border-left: 5px solid #7EDB76;
-  transition: all 0.25s ease;
-}
-
-.porte-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 30px rgba(0,0,0,0.1);
-}
-
-.porte-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 10px;
-}
-
-.porte-destino {
-  font-weight: 700;
-}
-
-.porte-estado {
-  font-size: 0.8rem;
-  font-weight: 700;
-  padding: 5px 10px;
-  border-radius: 20px;
-  text-transform: capitalize;
-  position: relative;
-  overflow: hidden;
-}
-
-.porte-estado.pendiente {
-  background: #fff3cd;
-  color: #856404;
-  position: relative;
-  overflow: hidden;
-}
-
-.porte-estado.pendiente::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    120deg,
-    transparent 0%,
-    rgba(130, 98, 2, 0.25) 50%,
-    transparent 100%
-  );
-  animation: shimmer 2s infinite;
-}
-
-@keyframes shimmer {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
-}
-
-.porte-estado.en_progreso {
-  background: #e6f4ff;
-  color: #0077ff;
-  position: relative;
-  overflow: hidden;
-}
-
-.porte-estado.en_progreso::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    120deg,
-    transparent 0%,
-    rgba(0,119,255,0.25) 50%,
-    transparent 100%
-  );
-  animation: shimmer 2s infinite;
-}
-
-@keyframes shimmer {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
-}
-
-.porte-estado.completado {
-  background: #d4edda;
-  color: #155724;
-}
-
-.porte-estado.completado::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    120deg,
-    transparent 0%,
-    rgba(27, 109, 34, 0.25) 50%,
-    transparent 100%
-  );
-  animation: shimmer 2s infinite;
-}
-
-@keyframes shimmer {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
-}
-
-.porte-estado.cancelado {
-  background: #f8d7da;
-  color: #721c24;
-}
-
-.porte-estado.cancelado::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    120deg,
-    transparent 0%,
-    rgba(109, 18, 18, 0.25) 50%,
-    transparent 100%
-  );
-  animation: shimmer 2s infinite;
-}
-
-@keyframes shimmer {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
-}
-
-/*Modal del porte*/
-
 
 </style>

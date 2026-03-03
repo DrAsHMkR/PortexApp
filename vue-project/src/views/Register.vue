@@ -4,53 +4,55 @@
       <img class="logo" src="/assets/Portexlogo.JPG" alt="Portex logo" />
     </div>
 
-    <h1 class="title">Registarse</h1>
+    <div class="glass-card form-card">
+      <h1 class="title">Registrarse</h1>
 
-    <div class="form-wrapper">
+      <div class="form-wrapper">
 
-      <!-- Nombre -->
-      <div class="input-group">
-        <label class="input-label">Nombre y Apellido</label>
-        <input v-model="nombre" type="text" class="styled-input" placeholder="Introduce tu nombre completo"/>
+        <div class="input-group">
+          <label class="input-label">Nombre y Apellido</label>
+          <input v-model="nombre" type="text" class="modern-input" placeholder="Introduce tu nombre completo"/>
+        </div>
+
+        <div class="input-group">
+          <label class="input-label">Email</label>
+          <input v-model="email" type="email" class="modern-input" placeholder="Introduce tu email"/>
+        </div>
+
+        <div class="input-group">
+          <label class="input-label">Localización</label>
+          <input ref="inputLocalizacionRef" v-model="localizacion" type="text" class="modern-input" placeholder="Tu ciudad"/>
+        </div>
+
+        <div class="input-group">
+          <label class="input-label">Contraseña</label>
+          <div class="password-wrapper">
+            <input :type="mostrarPassword ? 'text' : 'password'" v-model="password" class="modern-input" placeholder="Contraseña"/>
+            <button type="button" class="toggle-password" @click="mostrarPassword = !mostrarPassword">
+              {{ mostrarPassword ? '🙈' : '👁' }}
+            </button>
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label class="input-label">Confirmar Contraseña</label>
+          <div class="password-wrapper">
+            <input :type="mostrarConfirmPassword ? 'text' : 'password'" v-model="confirmPassword" class="modern-input" placeholder="Confirmar contraseña"/>
+            <button type="button" class="toggle-password" @click="mostrarConfirmPassword = !mostrarConfirmPassword">
+              {{ mostrarConfirmPassword ? '🙈' : '👁' }}
+            </button>
+          </div>
+        </div>
+
+        <button class="primary-button shimmer-btn" @click="handleRegister">
+          Registrarse
+        </button>
+
+        <button class="secondary-button" @click="volverALogin">
+          Volver al Login
+        </button>
+
       </div>
-
-      <!-- Email -->
-      <div class="input-group">
-        <label class="input-label">Email</label>
-        <input v-model="email" type="email" class="styled-input" placeholder="Introduce tu email"/>
-      </div>
-
-      <!-- Localización -->
-      <div class="input-group">
-        <label class="input-label">Localización</label>
-        <input ref="inputLocalizacionRef" v-model="localizacion" type="text" class="styled-input" placeholder="Tu ciudad"/>
-      </div>
-
-      <!-- Contraseña -->
-      <div class="password-wrapper">
-        <label for="input-password" class="input-label">Contraseña</label>
-        <input :type="mostrarPassword ? 'text' : 'password'" v-model="password" class="styled-input" placeholder="Contraseña"/>
-        <button type="button" class="toggle-password" @click="mostrarPassword = !mostrarPassword">👁</button>
-    </div>
-
-      <!-- Repetir contraseña -->
-      <div class="password-wrapper">
-        <input :type="mostrarConfirmPassword ? 'text' : 'password'" v-model="confirmPassword" class="styled-input" placeholder="Confirmar contraseña"/>
-        <button type="button" class="toggle-password" @click="mostrarConfirmPassword = !mostrarConfirmPassword">👁</button>
-    </div>
-
-     <!-- Boton de confirmacion de registro -->
-
-      <button class="primary-button" @click="handleRegister">
-        Registrarse
-      </button>
-
-      <!-- Boton para volver al login -->
-
-      <button class="secondary-button" @click="volverALogin">
-        Volver al Login
-      </button>
-
     </div>
 
     <div class="geometric-footer">
@@ -65,6 +67,7 @@
 <script setup>
 import { ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
+import { registerUser } from "../utilidades/auth.js"
 
 const router = useRouter();
 
@@ -103,14 +106,9 @@ onMounted(() => {
   }
 });
 
-    function volverALogin() {
-     router.push({ name: "Login" });
-    };
-
-// 🔹 Registro
-import { registerUser } from "../utilidades/auth.js" // 👈 añade este import
-
-// ...
+function volverALogin() {
+  router.push({ name: "Login" });
+};
 
 // 🔹 Registro
 async function handleRegister() {
@@ -160,10 +158,10 @@ function resetForm() {
 </script>
 
 <style scoped>
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap');
 
 :root {
-  --portex-green: #7EDB76; /* Verde lima aproximado */
+  --portex-green: #7EDB76;
   --portex-black: #000000;
   --portex-white: #ffffff;
 }
@@ -173,70 +171,94 @@ function resetForm() {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start; /* Empieza arriba */
+  justify-content: flex-start;
   min-height: 100vh;
-  background-color: white;
+  background-color: #f8f9fa;
   padding-top: 40px;
   position: relative;
-  overflow: hidden; /* Para que la decoraci贸n de abajo no rompa el scroll */
+  overflow: hidden;
+  padding-bottom: 40px;
 }
 
 .logo-container {
   margin-bottom: 20px;
+  z-index: 10;
 }
 
 .logo {
-  max-width: 200px;
+  max-width: 180px;
   height: auto;
+  border-radius: 20px;
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+  border-radius: 24px;
+  padding: 30px 30px;
+  width: 90%;
+  max-width: 400px;
+  z-index: 10;
+  animation: fadeInUp 0.5s ease backwards;
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .title {
-  font-weight: 800; /* Extra bold */
+  font-weight: 800;
   text-transform: uppercase;
-  font-size: 1.2rem;
-  letter-spacing: 2px;
-  margin-bottom: 30px;
-  color: black;
+  font-size: 1.4rem;
+  letter-spacing: 1px;
+  margin-bottom: 25px;
+  color: #333;
   text-align: center;
 }
 
 .form-wrapper {
-  width: 85%;
-  max-width: 350px;
-  z-index: 10;
   display: flex;
   flex-direction: column;
-  gap: 15px; /* 馃憟 controla TODO el espacio vertical */
+  gap: 15px;
 }
 
-/* Estilo para inputs y selects */
 .input-group {
-  margin-bottom: 20px;
+  margin-bottom: 10px;
 }
 
 .input-label {
   display: block;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   font-weight: 700;
-  margin-bottom: 5px;
-  text-align: center;
+  margin-bottom: 6px;
+  color: #666;
+  margin-left: 5px;
 }
 
-.styled-input {
+.modern-input {
   width: 100%;
-  padding: 15px;
-  border: 2px solid black;
-  border-radius: 30px;
+  padding: 14px 18px;
+  border: 2px solid #eee;
+  border-radius: 16px;
   font-family: 'Montserrat', sans-serif;
   font-size: 1rem;
-  background-color: white;
+  background-color: #fcfcfc;
   outline: none;
-  text-align: center;
-  box-sizing: border-box; /* ESTO ES CLAVE */
+  transition: all 0.3s ease;
+  color: #333;
+}
+
+.modern-input:focus {
+  border-color: #7EDB76;
+  background: white;
+  box-shadow: 0 0 0 4px rgba(126, 219, 118, 0.15);
 }
 
 
-/*Contrase帽a y boton de mostrar/ocultar*/
 .password-wrapper {
   position: relative;
 }
@@ -249,63 +271,80 @@ function resetForm() {
   background: none;
   border: none;
   cursor: pointer;
-  font-size: 1rem;
+  font-size: 1.2rem;
+  opacity: 0.5;
+  transition: opacity 0.2s;
 }
 
-/* Bot贸n Principal */
+.toggle-password:hover {
+  opacity: 1;
+}
+
 .primary-button {
   width: 100%;
-  padding: 15px;
-  background-color: #7EDB76; /* El color verde de la imagen */
-  border: 2px solid black;
+  padding: 16px;
+  background-color: #7EDB76;
+  color: #000;
+  border: none;
   border-radius: 30px;
-  font-family: 'Montserrat', sans-serif;
   font-weight: 800;
   font-size: 1rem;
   text-transform: uppercase;
-  color: black;
   cursor: pointer;
-  box-shadow: 0 4px 0 rgba(0,0,0,0.1); /* Sutil sombra */
-  transition: transform 0.1s ease;
-  margin-bottom: 10px;
-  margin-top: 25px;
+  box-shadow: 0 10px 20px -5px rgba(126, 219, 118, 0.4);
+  transition: all 0.2s ease;
+  margin-top: 15px;
+}
+
+.primary-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 15px 25px -5px rgba(126, 219, 118, 0.5);
 }
 
 .primary-button:active {
-  transform: translateY(2px);
-  box-shadow: none;
+  transform: scale(0.98);
 }
 
-/* Secci贸n de Contacto */
-.contact-section {
-  text-align: center;
+.shimmer-btn {
+  background: linear-gradient(90deg, #7EDB76 0%, #a5f09e 50%, #7EDB76 100%);
+  background-size: 200% 100%;
+  animation: shimmer 3s infinite linear;
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.secondary-button {
+  width: 100%;
+  padding: 14px;
+  background-color: transparent;
+  border: 2px solid #eee;
+  border-radius: 30px;
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: #666;
+  cursor: pointer;
   margin-top: 10px;
+  transition: all 0.2s;
 }
 
-.contact-section p {
-  margin: 0;
-  font-weight: 600;
+.secondary-button:hover {
+  border-color: #ccc;
+  color: #333;
+  background: #fff;
 }
 
-.phone-number {
-  display: block;
-  font-size: 1.2rem;
-  font-weight: 800;
-  color: black;
-  text-decoration: none;
-  margin-top: 5px;
-}
-
-/* --- DECORACI脫N GEOMÉTRICA (FOOTER) --- */
-/* Esto imita los tri谩ngulos de la parte inferior de la imagen */
 .geometric-footer {
   position: absolute;
   bottom: 0;
   left: 0;
   width: 100%;
-  height: 35vh; /* Ocupa el 35% inferior */
+  height: 35vh;
   z-index: 1;
-  pointer-events: none; /* Para que no interfiera con clicks si hay algo */
+  pointer-events: none;
 }
 
 .triangle-green-center {
@@ -319,9 +358,9 @@ function resetForm() {
   border-right: 150px solid transparent;
   border-bottom: 250px solid #7EDB76;
   z-index: 3;
+  opacity: 0.9;
 }
 
-/* Tri谩ngulos negros decorativos laterales */
 .triangle-black-left {
   position: absolute;
   bottom: 0;
@@ -331,6 +370,7 @@ function resetForm() {
   border-right: 150px solid transparent;
   border-bottom: 150px solid black;
   z-index: 2;
+  opacity: 0.8;
 }
 
 .triangle-black-right {
@@ -342,21 +382,7 @@ function resetForm() {
   border-left: 150px solid transparent;
   border-bottom: 150px solid black;
   z-index: 2;
-}
-
-.secondary-button {
-  width: 100%;
-  padding: 15px;
-  background-color: white; /* Fondo blanco */
-  border: 2px solid black;
-  border-radius: 30px;
-  font-family: 'Montserrat', sans-serif;
-  font-weight: 800;
-  font-size: 1rem;
-  text-transform: uppercase;
-  color: black;
-  cursor: pointer;
-  margin-top: 8px; /* Separaci贸n del otro bot贸n */
+  opacity: 0.8;
 }
 
 </style>

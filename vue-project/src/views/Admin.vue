@@ -2,12 +2,15 @@
   <div class="admin-container">
     <header class="header">
       <div>
-        <p class="eyebrow">Panel de administracion</p>
+        <p class="eyebrow">Panel de administración</p>
         <h1>Admin Portex</h1>
       </div>
       <div class="header-actions">
-        <button class="btn-refresh" :disabled="isLoading" @click="loadDashboard">Actualizar</button>
-        <button class="btn-logout" @click="cerrarSesion">Cerrar sesion</button>
+        <button class="btn-refresh glass-btn" :disabled="isLoading" @click="loadDashboard">
+          <span v-if="isLoading" class="loader-spin">↻</span>
+          <span v-else>Actualizar</span>
+        </button>
+        <button class="btn-logout glass-btn danger" @click="cerrarSesion">Cerrar sesión</button>
       </div>
     </header>
 
@@ -16,92 +19,112 @@
     </div>
 
     <section class="stats-grid">
-      <article class="stat-card">
-        <p class="stat-label">Usuarios</p>
-        <p class="stat-value">{{ users.length }}</p>
+      <article class="stat-card glass-card">
+        <div class="stat-icon">👥</div>
+        <div>
+          <p class="stat-label">Usuarios</p>
+          <p class="stat-value">{{ users.length }}</p>
+        </div>
       </article>
 
-      <article class="stat-card">
-        <p class="stat-label">Choferes online</p>
-        <p class="stat-value">{{ driversOnline.length }}</p>
+      <article class="stat-card glass-card">
+        <div class="stat-icon">🚛</div>
+        <div>
+          <p class="stat-label">Choferes online</p>
+          <p class="stat-value">{{ driversOnline.length }}</p>
+        </div>
       </article>
-      <article class="stat-card">
-        <p class="stat-label">Portes (sin cancelar)</p>
-        <p class="stat-value">{{ trips.length }}</p>
+      <article class="stat-card glass-card">
+        <div class="stat-icon">📦</div>
+        <div>
+          <p class="stat-label">Portes activos</p>
+          <p class="stat-value">{{ trips.length }}</p>
+        </div>
       </article>
-      <article class="stat-card">
-        <p class="stat-label">Facturacion del mes</p>
-        <p class="stat-value">{{ formatCurrency(totalRevenue) }}</p>
+      <article class="stat-card glass-card highlight">
+        <div class="stat-icon">💰</div>
+        <div>
+          <p class="stat-label">Facturación mes</p>
+          <p class="stat-value">{{ formatCurrency(totalRevenue) }}</p>
+        </div>
       </article>
     </section>
 
-    <section class="card">
+    <section class="card glass-card">
       <div class="card-header">
         <h2>Staff</h2>
         <input
           v-model.trim="userSearch"
           type="search"
-          class="search-input"
-          placeholder="Buscar por nombre o telefono"
+          class="search-input modern-input"
+          placeholder="Buscar por nombre o teléfono"
         />
       </div>
 
-      <div v-if="isLoading" class="empty-message">Cargando usuarios...</div>
+      <div v-if="isLoading" class="empty-message">
+        <div class="loader-dots"></div>
+      </div>
       <div v-else-if="errorMessage" class="error-message">{{ errorMessage }}</div>
-      <table v-else class="data-table">
-        <thead>
-          <tr>
-            <th>Nombre</th>
-            <th>Telefono</th>
-            <th>Rol</th>
-            <th>Fecha de creacion</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="user in filteredUsers" :key="user.id">
-            <td>{{ user.name || '-' }}</td>
-            <td>{{ user.phone || '-' }}</td>
-            <td>
-              <div class="role-selector">
-                <button
-                  :class="['role-badge', user.role, 'clickable']"
-                  @click="toggleRoleSelector(user.id)"
-                >
-                  {{ user.role || 'user' }}
-                </button>
-                <div v-if="selectedUserId === user.id" class="role-dropdown">
-                  <button
-                    v-for="role in availableRoles"
-                    :key="role"
-                    :class="['role-option', { active: user.role === role }]"
-                    @click="changeRole(user, role)"
-                  >
-                    {{ role }}
-                  </button>
+      <div v-else class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Teléfono</th>
+              <th>Rol</th>
+              <th>Fecha de creación</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="user in filteredUsers" :key="user.id">
+              <td>
+                <div class="user-cell">
+                  <div class="avatar-mini">{{ user.name ? user.name[0] : 'U' }}</div>
+                  {{ user.name || '-' }}
                 </div>
-              </div>
-            </td>
-            <td>{{ formatDate(user.created_at) }}</td>
-          </tr>
-        </tbody>
-      </table>
+              </td>
+              <td>{{ user.phone || '-' }}</td>
+              <td>
+                <div class="role-selector">
+                  <button
+                    :class="['role-badge', user.role, 'clickable']"
+                    @click="toggleRoleSelector(user.id)"
+                  >
+                    {{ user.role || 'user' }}
+                  </button>
+                  <div v-if="selectedUserId === user.id" class="role-dropdown glass-card">
+                    <button
+                      v-for="role in availableRoles"
+                      :key="role"
+                      :class="['role-option', { active: user.role === role }]"
+                      @click="changeRole(user, role)"
+                    >
+                      {{ role }}
+                    </button>
+                  </div>
+                </div>
+              </td>
+              <td>{{ formatDate(user.created_at) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
       <p v-if="!isLoading && !errorMessage && filteredUsers.length === 0" class="empty-message">
         No hay usuarios para ese filtro
       </p>
 
       <div class="card-footer">
-        <button class="btn-all-users" @click="showAllUsersModal = true">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          Listado de usuarios
+        <button class="btn-all-users glass-btn small" @click="showAllUsersModal = true">
+          Listado completo de usuarios
           <span class="btn-badge">{{ users.length }}</span>
         </button>
       </div>
     </section>
 
     <Teleport to="body">
-      <div v-if="showAllUsersModal" class="modal-backdrop" @click.self="showAllUsersModal = false">
-        <div class="modal">
+      <div v-if="showAllUsersModal" class="modal-backdrop glass-overlay" @click.self="showAllUsersModal = false">
+        <div class="modal glass-card">
           <div class="modal-header">
             <h2>Listado de usuarios</h2>
             <button class="modal-close" @click="showAllUsersModal = false" aria-label="Cerrar">✕</button>
@@ -110,81 +133,85 @@
             <input
               v-model.trim="userSearch"
               type="search"
-              class="search-input"
-              placeholder="Buscar por nombre, email o telefono"
+              class="search-input modern-input"
+              placeholder="Buscar por nombre, email o teléfono"
             />
           </div>
           <div class="modal-body">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Nombre</th>
-                  <th>Email</th>
-                  <th>Telefono</th>
-                  <th>Rol</th>
-                  <th>Fecha de creacion</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="user in filteredAllUsers" :key="user.id">
-                  <td>{{ user.name || '-' }}</td>
-                  <td class="td-email">{{ user.email || '-' }}</td>
-                  <td>{{ user.phone || '-' }}</td>
-                  <td>
-                    <div class="role-selector">
-                      <button
-                        :class="['role-badge', user.role, 'clickable']"
-                        @click="toggleRoleSelector(user.id)"
-                      >
-                        {{ user.role || 'client' }}
-                      </button>
-                      <div v-if="selectedUserId === user.id" class="role-dropdown">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Nombre</th>
+                    <th>Email</th>
+                    <th>Teléfono</th>
+                    <th>Rol</th>
+                    <th>Fecha</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="user in filteredAllUsers" :key="user.id">
+                    <td>{{ user.name || '-' }}</td>
+                    <td class="td-email">{{ user.email || '-' }}</td>
+                    <td>{{ user.phone || '-' }}</td>
+                    <td>
+                      <div class="role-selector">
                         <button
-                          v-for="role in availableRoles"
-                          :key="role"
-                          :class="['role-option', { active: user.role === role }]"
-                          @click="changeRole(user, role)"
+                          :class="['role-badge', user.role, 'clickable']"
+                          @click="toggleRoleSelector(user.id)"
                         >
-                          {{ role }}
+                          {{ user.role || 'client' }}
                         </button>
+                        <div v-if="selectedUserId === user.id" class="role-dropdown glass-card">
+                          <button
+                            v-for="role in availableRoles"
+                            :key="role"
+                            :class="['role-option', { active: user.role === role }]"
+                            @click="changeRole(user, role)"
+                          >
+                            {{ role }}
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  </td>
-                  <td>{{ formatDate(user.created_at) }}</td>
-                </tr>
-              </tbody>
-            </table>
+                    </td>
+                    <td>{{ formatDate(user.created_at) }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
             <p v-if="filteredAllUsers.length === 0" class="empty-message">No hay usuarios para ese filtro</p>
           </div>
         </div>
       </div>
     </Teleport>
 
-    <section class="card">
+    <section class="card glass-card">
       <h2>Choferes online</h2>
       <div v-if="isLoading" class="empty-message">Cargando choferes...</div>
-      <table v-else class="data-table">
-        <thead>
-          <tr>
-            <th>Nombre</th>
-            <th>Telefono</th>
-            <th>Ultima ubicacion</th>
-            <th>Estado</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="driver in driversOnline" :key="driver.id">
-            <td>{{ driver.name || '-' }}</td>
-            <td>{{ driver.phone || '-' }}</td>
-            <td>{{ driver.locationLabel }}</td>
-            <td><span class="status-badge online">Online</span></td>
-          </tr>
-        </tbody>
-      </table>
+      <div v-else class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Teléfono</th>
+              <th>Ubicación</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="driver in driversOnline" :key="driver.id">
+              <td>{{ driver.name || '-' }}</td>
+              <td>{{ driver.phone || '-' }}</td>
+              <td>{{ driver.locationLabel }}</td>
+              <td><span class="status-badge online">Online</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
       <p v-if="!isLoading && driversOnline.length === 0" class="empty-message">No hay choferes online</p>
     </section>
 
-    <section class="card">
+    <section class="card glass-card">
       <h2>Viajes</h2>
 
       <div v-if="isLoading" class="empty-message">Cargando portes...</div>
@@ -193,9 +220,9 @@
           <h3 class="trips-title">En progreso</h3>
           <p v-if="inProgressTrips.length === 0" class="empty-message">No hay viajes en progreso</p>
           <div v-else class="trips-list">
-            <article class="trip-card" v-for="trip in inProgressTrips" :key="`in-progress-${trip.id}`">
+            <article class="trip-card glass-card-mini" v-for="trip in inProgressTrips" :key="`in-progress-${trip.id}`">
               <div class="trip-header">
-                <h3 :title="`ID real: ${trip.id}`">Porte {{ formatTripCode(trip.id) }} ({{ trip.tipo || 'porte' }})</h3>
+                <h3 :title="`ID real: ${trip.id}`">Porte {{ formatTripCode(trip.id) }}</h3>
                 <span :class="['trip-state', trip.status]">{{ formatStateLabel(trip.status) }}</span>
               </div>
 
@@ -204,7 +231,6 @@
                 <p><strong>Destino:</strong> {{ trip.destino }}</p>
                 <p><strong>Distancia:</strong> {{ formatDistance(trip.kmTotal) }}</p>
                 <p><strong>Precio:</strong> <span class="trip-price-value">{{ formatCurrency(trip.precio) }}</span></p>
-                <p><strong>Fecha solicitud:</strong> {{ formatDate(trip.fecha) }}</p>
                 <p><strong>Cliente:</strong> {{ trip.pasajero_nombre || 'N/A' }}</p>
               </div>
             </article>
@@ -218,15 +244,18 @@
             <section class="month-group" v-for="monthGroup in completedTripsByMonth" :key="monthGroup.key">
               <h4 class="month-title">{{ monthGroup.label }}</h4>
               <div class="completed-list">
-                <details class="completed-item" v-for="trip in monthGroup.trips" :key="`completed-${trip.id}`">
+                <details class="completed-item glass-card-mini" v-for="trip in monthGroup.trips" :key="`completed-${trip.id}`">
                   <summary class="completed-summary">
-                    <span class="completed-origin">{{ trip.origen }}</span>
+                    <div class="summary-left">
+                      <span class="completed-origin">{{ trip.origen }}</span>
+                      <span class="arrow">→</span>
+                      <span class="completed-dest">{{ trip.destino.split(',')[0] }}</span>
+                    </div>
                     <span class="completed-date">{{ formatDate(trip.fecha) }}</span>
                   </summary>
 
                   <div class="completed-details">
                     <p :title="`ID real: ${trip.id}`"><strong>Porte:</strong> {{ formatTripCode(trip.id) }} ({{ trip.tipo || 'porte' }})</p>
-                    <p><strong>Destino:</strong> {{ trip.destino }}</p>
                     <p><strong>Distancia:</strong> {{ formatDistance(trip.kmTotal) }}</p>
                     <p><strong>Precio:</strong> <span class="trip-price-value">{{ formatCurrency(trip.precio) }}</span></p>
                     <p><strong>Cliente:</strong> {{ trip.pasajero_nombre || 'N/A' }}</p>
@@ -602,12 +631,67 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap');
+
 .admin-container {
-  max-width: 1100px;
+  max-width: 1200px;
   margin: 0 auto;
-  padding: 24px 16px 36px;
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  color: #0f172a;
+  padding: 30px 20px 50px;
+  font-family: 'Montserrat', sans-serif;
+  color: #333;
+  background: #f8f9fa;
+  min-height: 100vh;
+}
+
+.glass-card {
+  background: white;
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+  border: 1px solid rgba(0,0,0,0.04);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.glass-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.06);
+}
+
+.glass-card-mini {
+  background: #fcfcfc;
+  border-radius: 12px;
+  padding: 16px;
+  border: 1px solid #eee;
+}
+
+.glass-btn {
+  padding: 10px 20px;
+  border-radius: 12px;
+  border: 1px solid #e0e0e0;
+  background: white;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+}
+
+.glass-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+}
+
+.glass-btn.danger {
+  color: #D32F2F;
+  border-color: rgba(211, 47, 47, 0.2);
+}
+
+.glass-btn.danger:hover {
+  background: #fff5f5;
+}
+
+.glass-overlay {
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(5px);
 }
 
 .header {
@@ -615,57 +699,83 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  margin-bottom: 18px;
+  margin-bottom: 30px;
 }
 
 .header-actions {
   display: flex;
-  gap: 8px;
+  gap: 10px;
 }
 
 .eyebrow {
   margin: 0;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 2px;
   font-size: 0.75rem;
-  color: #64748b;
-}
-
-.toast {
-  position: sticky;
-  top: 10px;
-  z-index: 1200;
-  margin-bottom: 10px;
-  border-radius: 10px;
-  padding: 10px 12px;
-  font-size: 0.9rem;
-  font-weight: 600;
-  border: 1px solid transparent;
-}
-
-.toast.success {
-  background: #ecfdf3;
-  color: #166534;
-  border-color: #bbf7d0;
-}
-
-.toast.error {
-  background: #fef2f2;
-  color: #b91c1c;
-  border-color: #fecaca;
+  color: #888;
+  font-weight: 700;
 }
 
 h1 {
-  margin: 2px 0 0;
-  font-size: 1.8rem;
+  margin: 5px 0 0;
+  font-size: 2rem;
+  font-weight: 800;
+  color: #1a1a1a;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 20px;
+  margin-bottom: 30px;
+}
+
+.stat-card {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.stat-card.highlight {
+  background: #e8f5e9;
+  border-color: #c8e6c9;
+}
+
+.stat-icon {
+  font-size: 2rem;
+  background: #f5f5f5;
+  width: 50px;
+  height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+}
+
+.stat-label {
+  margin: 0;
+  color: #666;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.stat-value {
+  margin: 4px 0 0;
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: #333;
 }
 
 .card {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  padding: 14px;
-  margin-top: 14px;
-  border-radius: 12px;
+  margin-bottom: 30px;
+}
+
+.card h2 {
+  margin-top: 0;
+  margin-bottom: 20px;
+  font-size: 1.3rem;
+  font-weight: 700;
 }
 
 .card-header {
@@ -673,471 +783,370 @@ h1 {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  margin-bottom: 10px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
 }
 
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 10px;
-}
-
-.stat-card {
-  background: #eff6ff;
-  border: 1px solid #dbeafe;
+.modern-input {
+  padding: 10px 15px;
+  border: 1px solid #e0e0e0;
   border-radius: 10px;
-  padding: 12px;
-}
-
-.stat-label {
-  margin: 0;
-  color: #475569;
-  font-size: 0.85rem;
-}
-
-.stat-value {
-  margin: 6px 0 0;
-  font-size: 1.4rem;
-  font-weight: 700;
-}
-
-.search-input,
-.trip-filter {
-  min-width: 220px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  padding: 8px 10px;
+  font-family: inherit;
   font-size: 0.9rem;
-  background: #fff;
+  min-width: 250px;
+  background: #fcfcfc;
+  transition: all 0.2s;
+}
+
+.modern-input:focus {
+  outline: none;
+  border-color: #7EDB76;
+  background: white;
+  box-shadow: 0 0 0 3px rgba(126, 219, 118, 0.1);
+}
+
+.table-responsive {
+  overflow-x: auto;
 }
 
 .data-table {
   width: 100%;
-  border-collapse: collapse;
-  background: white;
-  border-radius: 10px;
-  overflow: visible;
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
 }
 
-.data-table thead {
-  background: #0f172a;
-  color: #fff;
-}
-
-.data-table th,
-.data-table td {
-  padding: 10px;
+.data-table th {
   text-align: left;
-  border-bottom: 1px solid #e2e8f0;
+  padding: 12px 16px;
+  color: #888;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  font-weight: 700;
+  border-bottom: 2px solid #f0f0f0;
+}
+
+.data-table td {
+  padding: 16px;
+  border-bottom: 1px solid #f5f5f5;
+  font-size: 0.95rem;
+  color: #444;
+}
+
+.data-table tr:last-child td {
+  border-bottom: none;
 }
 
 .data-table tbody tr:hover {
-  background: #f1f5f9;
+  background: #fcfcfc;
 }
 
-.role-selector {
-  position: relative;
-  display: inline-block;
+.user-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  color: #333;
+}
+
+.avatar-mini {
+  width: 32px;
+  height: 32px;
+  background: #7EDB76;
+  color: #000;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.8rem;
 }
 
 .role-badge {
-  border: 0;
-  border-radius: 999px;
-  padding: 5px 10px;
+  border: none;
+  border-radius: 20px;
+  padding: 6px 12px;
   font-weight: 700;
-  font-size: 0.78rem;
-  text-transform: lowercase;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
-.role-badge.clickable {
-  cursor: pointer;
-}
-
-.role-badge.driver {
-  background: #166534;
-  color: #fff;
-}
-
-.role-badge.client {
-  background: #1d4ed8;
-  color: #fff;
-}
-
-.role-badge.admin {
-  background: #9a3412;
-  color: #fff;
-}
-
-.role-badge.user {
-  background: #475569;
-  color: #fff;
-}
-
-.role-dropdown {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  min-width: 120px;
-  background: #fff;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.15);
-  z-index: 1000;
-}
-
-.role-option {
-  width: 100%;
-  padding: 8px 10px;
-  border: 0;
-  border-bottom: 1px solid #f1f5f9;
-  background: #fff;
-  text-align: left;
-  cursor: pointer;
-}
-
-.role-option:last-child {
-  border-bottom: 0;
-}
-
-.role-option:hover {
-  background: #f8fafc;
-}
-
-.role-option.active {
-  background: #ecfeff;
-  font-weight: 700;
-}
-
-.status-badge {
-  padding: 4px 8px;
-  border-radius: 999px;
-  font-weight: 700;
-  font-size: 0.78rem;
-}
+.role-badge.driver { background: #E3F2FD; color: #1976D2; }
+.role-badge.client { background: #E8F5E9; color: #2E7D32; }
+.role-badge.admin { background: #FFEBEE; color: #C62828; }
+.role-badge.user { background: #F5F5F5; color: #616161; }
 
 .status-badge.online {
-  background: #166534;
-  color: #fff;
+  background: #E8F5E9;
+  color: #2E7D32;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-weight: 700;
+  font-size: 0.75rem;
 }
 
-.empty-message {
-  margin: 12px 0 4px;
-  text-align: center;
-  color: #64748b;
-}
-
-.error-message {
-  margin: 12px 0 4px;
-  text-align: center;
-  color: #b91c1c;
+.toast {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 1200;
+  border-radius: 12px;
+  padding: 16px 20px;
+  font-size: 0.95rem;
   font-weight: 600;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+  animation: slideIn 0.3s ease;
 }
+
+@keyframes slideIn {
+  from { transform: translateX(100%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+.toast.success { background: #E8F5E9; color: #2E7D32; border-left: 5px solid #2E7D32; }
+.toast.error { background: #FFEBEE; color: #C62828; border-left: 5px solid #C62828; }
 
 .trips-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 12px;
-}
-
-.trips-block {
-  margin-top: 10px;
-}
-
-.trips-title {
-  margin: 0 0 10px;
-  font-size: 1rem;
-  color: #334155;
-}
-
-.completed-months {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.month-group {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 10px;
-}
-
-.month-title {
-  margin: 0 0 10px;
-  font-size: 0.95rem;
-  color: #1e293b;
-}
-
-.completed-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.completed-item {
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  background: #fff;
-  padding: 8px 10px;
-}
-
-.completed-summary {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  list-style: none;
-}
-
-.completed-summary::-webkit-details-marker {
-  display: none;
-}
-
-.completed-origin {
-  font-weight: 700;
-  color: #0f172a;
-}
-
-.completed-date {
-  font-size: 0.85rem;
-  color: #475569;
-}
-
-.completed-details {
-  margin-top: 8px;
-  border-top: 1px solid #e2e8f0;
-  padding-top: 8px;
-}
-
-.completed-details p {
-  margin: 4px 0;
-  font-size: 0.9rem;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 15px;
 }
 
 .trip-card {
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  background: #fff;
-  padding: 12px;
+  transition: all 0.2s;
+}
+
+.trip-card:hover {
+  border-color: #7EDB76;
 }
 
 .trip-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #eee;
 }
 
 .trip-header h3 {
-  margin: 0;
   font-size: 0.95rem;
+  font-weight: 700;
+  color: #333;
+  margin: 0;
 }
 
+.trip-state {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 6px;
+  text-transform: uppercase;
+}
+
+.trip-state.in_progress { background: #E3F2FD; color: #1565C0; }
+
 .trip-body p {
-  margin: 5px 0;
+  margin: 6px 0;
   font-size: 0.9rem;
+  color: #555;
 }
 
 .trip-price-value {
   font-weight: 700;
-  color: #166534;
+  color: #2E7D32;
 }
 
-.trip-state {
-  padding: 4px 8px;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: #fff;
-}
-
-.trip-state.pending {
-  background: #d97706;
-}
-
-.trip-state.in_progress {
-  background: #0369a1;
-}
-
-.trip-state.completed {
-  background: #0f766e;
-}
-
-.trip-state.cancelled {
-  background: #b91c1c;
-}
-
-.btn-logout,
-.btn-refresh {
-  border-radius: 8px;
-  padding: 8px 14px;
-  font-weight: 700;
+.completed-item {
+  margin-bottom: 8px;
   cursor: pointer;
+  transition: all 0.2s;
 }
 
-.btn-refresh {
-  border: 1px solid #334155;
-  background: #fff;
-  color: #334155;
+.completed-item:hover {
+  background: #f9f9f9;
 }
 
-.btn-refresh:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.btn-logout {
-  border: 1px solid #b91c1c;
-  background: #ef4444;
-  color: #fff;
-}
-
-.btn-logout:hover {
-  background: #dc2626;
-}
-
-.card-footer {
+.completed-summary {
   display: flex;
-  justify-content: flex-end;
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid #e2e8f0;
+  justify-content: space-between;
+  align-items: center;
+  list-style: none;
+  font-weight: 600;
+  color: #333;
 }
 
-.btn-all-users {
-  display: inline-flex;
+.summary-left {
+  display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 16px;
-  background: #0f172a;
-  color: #fff;
-  border: none;
-  border-radius: 8px;
-  font-size: 0.88rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s;
 }
 
-.btn-all-users:hover {
-  background: #1e293b;
+.arrow {
+  color: #ccc;
+  font-size: 0.8rem;
 }
 
-.btn-badge {
-  background: #334155;
-  color: #e2e8f0;
-  border-radius: 999px;
-  padding: 1px 8px;
-  font-size: 0.78rem;
-  font-weight: 700;
+.completed-date {
+  font-size: 0.8rem;
+  color: #888;
+  font-weight: 500;
 }
 
-/* Modal */
+.completed-details {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #eee;
+  font-size: 0.9rem;
+  color: #666;
+}
+
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.45);
-  z-index: 2000;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  z-index: 2000;
+  padding: 20px;
 }
 
 .modal {
-  background: #fff;
-  border-radius: 14px;
-  box-shadow: 0 20px 60px rgba(15, 23, 42, 0.25);
   width: 100%;
-  max-width: 860px;
-  max-height: 80vh;
+  max-width: 900px;
+  max-height: 85vh;
   display: flex;
   flex-direction: column;
+  padding: 0;
   overflow: hidden;
 }
 
 .modal-header {
+  padding: 20px;
+  border-bottom: 1px solid #eee;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 18px 20px 14px;
-  border-bottom: 1px solid #e2e8f0;
 }
 
 .modal-header h2 {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: 1.2rem;
 }
 
 .modal-close {
   background: none;
   border: none;
-  font-size: 1rem;
+  font-size: 1.5rem;
   cursor: pointer;
-  color: #64748b;
-  padding: 4px 8px;
-  border-radius: 6px;
-  line-height: 1;
-}
-
-.modal-close:hover {
-  background: #f1f5f9;
-  color: #0f172a;
+  color: #888;
 }
 
 .modal-search {
-  padding: 12px 20px;
-  border-bottom: 1px solid #e2e8f0;
-}
-
-.modal-search .search-input {
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
+  padding: 15px 20px;
+  background: #f9f9f9;
+  border-bottom: 1px solid #eee;
 }
 
 .modal-body {
+  padding: 20px;
   overflow-y: auto;
-  padding: 0 20px 20px;
 }
 
-.modal-body .data-table {
-  margin-top: 12px;
+.loader-spin {
+  display: inline-block;
+  animation: spin 1s infinite linear;
 }
 
-.td-email {
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.empty-message {
+  text-align: center;
+  padding: 30px;
+  color: #888;
+  font-style: italic;
+}
+
+.card-footer {
+  margin-top: 20px;
+  text-align: right;
+  border-top: 1px solid #f5f5f5;
+  padding-top: 15px;
+}
+
+.btn-badge {
+  background: #333;
+  color: white;
+  padding: 2px 6px;
+  border-radius: 10px;
+  font-size: 0.7rem;
+  margin-left: 6px;
+}
+
+.role-selector {
+  position: relative;
+}
+
+.role-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 100;
+  min-width: 120px;
+  padding: 5px;
+  margin-top: 5px;
+}
+
+.role-option {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 8px 12px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  border-radius: 8px;
   font-size: 0.85rem;
-  color: #475569;
 }
 
-@media (max-width: 720px) {
-  .header,
+.role-option:hover {
+  background: #f5f5f5;
+}
+
+.role-option.active {
+  background: #e8f5e9;
+  color: #2E7D32;
+  font-weight: 700;
+}
+
+@media (max-width: 768px) {
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .header-actions {
+    width: 100%;
+    margin-top: 15px;
+  }
+  
+  .glass-btn {
+    flex: 1;
+    text-align: center;
+  }
+  
   .card-header {
     flex-direction: column;
     align-items: stretch;
   }
-
-  .header-actions {
-    width: 100%;
-  }
-
-  .btn-refresh,
-  .btn-logout,
-  .search-input,
-  .trip-filter {
+  
+  .modern-input {
     width: 100%;
     min-width: 0;
-  }
-
-  .card-footer {
-    justify-content: stretch;
-  }
-
-  .btn-all-users {
-    width: 100%;
-    justify-content: center;
   }
 }
 </style>

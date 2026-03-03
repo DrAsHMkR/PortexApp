@@ -752,11 +752,15 @@ onUnmounted(() => {
 <template>
   <div class="rastreo-page">
     <header class="rastreo-header">
-      <button class="volver-btn" @click="router.back()">Volver</button>
-      <h1>Rastreo del Porte</h1>
+      <button class="volver-btn glass-btn" @click="router.back()">
+        <span class="icon">←</span>
+      </button>
+      <div class="header-title glass-card-mini">
+        <h1>Rastreo del Porte</h1>
+      </div>
       <button
         v-if="puedeFinalizar"
-        class="finalizar-btn"
+        class="finalizar-btn shimmer-btn"
         :disabled="estado !== 'in_progress' || finalizando"
         @click="finalizarViaje"
       >
@@ -764,32 +768,67 @@ onUnmounted(() => {
       </button>
     </header>
 
-    <div v-if="cargando" class="estado-box">Cargando rastreo...</div>
-    <div v-else-if="error" class="estado-box error">{{ error }}</div>
+    <div v-if="cargando" class="estado-box glass-card">
+      <div class="loader-spin"></div>
+      <p>Cargando rastreo...</p>
+    </div>
+    <div v-else-if="error" class="estado-box error glass-card">{{ error }}</div>
 
     <template v-else>
-      <div class="info-panel">
-        <p :title="`ID real: ${porte?.id || ''}`"><strong>Porte:</strong> {{ formatTripCode(porte?.id) }}</p>
-        <p><strong>Estado:</strong> <span :class="['badge', estado]">{{ estado }}</span> </p>
-        <p><strong>Origen:</strong> {{ fmtCoord(porte?.origin_lat, porte?.origin_lng) }}</p>
-        <p><strong>Destino:</strong> {{ fmtCoord(porte?.destination_lat, porte?.destination_lng) }}</p>
-        <p><strong>Chofer:</strong> {{ choferLatLng ? fmtCoord(choferLatLng.lat, choferLatLng.lng) : "Sin posicion" }}</p>
+      <div class="info-panel glass-card">
+        <div class="panel-handle"></div>
+        <div class="trip-meta">
+          <div class="meta-row">
+            <span class="meta-label">Porte</span>
+            <span class="meta-value" :title="`ID real: ${porte?.id || ''}`">{{ formatTripCode(porte?.id) }}</span>
+          </div>
+          <div class="meta-row">
+            <span class="meta-label">Estado</span>
+            <span :class="['badge', estado]">{{ estado }}</span>
+          </div>
+        </div>
+        
+        <div class="route-info">
+          <div class="route-point">
+            <div class="dot origin"></div>
+            <div class="address">
+              <span class="label">Origen</span>
+              <p>{{ fmtCoord(porte?.origin_lat, porte?.origin_lng) }}</p>
+            </div>
+          </div>
+          <div class="connector-line"></div>
+          <div class="route-point">
+            <div class="dot dest"></div>
+            <div class="address">
+              <span class="label">Destino</span>
+              <p>{{ fmtCoord(porte?.destination_lat, porte?.destination_lng) }}</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="driver-info" v-if="choferLatLng">
+          <div class="driver-icon">🚛</div>
+          <div class="driver-status">
+            <span class="label">Ubicación Chofer</span>
+            <p>{{ fmtCoord(choferLatLng.lat, choferLatLng.lng) }}</p>
+          </div>
+        </div>
       </div>
 
       <div v-if="esModoChofer" class="capas-chofer">
-        <button class="capa-btn" :class="{ on: mostrarTrafico }" @click="toggleTrafico">
-          Tráfico
+        <button class="capa-btn glass-btn" :class="{ on: mostrarTrafico }" @click="toggleTrafico">
+          🚦 Tráfico
         </button>
-        <button class="capa-btn" :class="{ on: mostrarTransito }" @click="toggleTransito">
-          Señalizaciones
+        <button class="capa-btn glass-btn" :class="{ on: mostrarTransito }" @click="toggleTransito">
+          🚏 Señales
         </button>
         <button
-          class="capa-btn"
+          class="capa-btn glass-btn"
           :class="{ on: seguimientoActivo }"
           :title="seguimientoActivo ? 'Siguiendo el vehículo' : 'Mapa libre. Presiona para volver a centrar.'"
           @click="recentrarMapaChofer"
         >
-          Recentrar
+          🎯 Recentrar
         </button>
       </div>
 
@@ -799,6 +838,7 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap');
 
 .rastreo-page {
   position: relative;
@@ -806,6 +846,37 @@ onUnmounted(() => {
   background: #f4f6f9;
   font-family: "Montserrat", sans-serif;
   overflow: hidden;
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+  border-radius: 24px;
+}
+
+.glass-card-mini {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(8px);
+  border-radius: 20px;
+  padding: 8px 16px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+}
+
+.glass-btn {
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  border-radius: 50px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.glass-btn:active {
+  transform: scale(0.95);
 }
 
 /* HEADER */
@@ -817,49 +888,57 @@ onUnmounted(() => {
   z-index: 20;
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: space-between;
+  pointer-events: none;
 }
 
-.rastreo-header h1 {
-  font-size: 1rem;
+.rastreo-header > * {
+  pointer-events: auto;
+}
+
+.header-title h1 {
+  font-size: 0.9rem;
   margin: 0;
-  background: white;
-  padding: 10px 14px;
-  border-radius: 20px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  font-weight: 700;
+  color: #333;
 }
 
 .volver-btn {
-  background: white;
-  border: none;
-  border-radius: 50%;
-  width: 38px;
-  height: 38px;
-  font-weight: bold;
-  cursor: pointer;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-  transition: 0.2s ease;
-}
-
-.volver-btn:active {
-  transform: scale(0.9);
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  color: #333;
 }
 
 .finalizar-btn {
-  margin-left: auto;
   background: #111111;
   color: #ffffff;
   border: none;
-  border-radius: 999px;
-  padding: 10px 14px;
+  border-radius: 20px;
+  padding: 10px 16px;
   font-weight: 700;
+  font-size: 0.8rem;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+  transition: transform 0.2s;
 }
 
-.finalizar-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
+.finalizar-btn:active {
+  transform: scale(0.95);
+}
+
+.shimmer-btn {
+  background: linear-gradient(90deg, #111 0%, #333 50%, #111 100%);
+  background-size: 200% 100%;
+  animation: shimmer 3s infinite linear;
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
 }
 
 /* MAPA FULLSCREEN*/ 
@@ -868,6 +947,7 @@ onUnmounted(() => {
   inset: 0;
   width: 100%;
   height: 100%;
+  z-index: 1;
 }
 
 /* PANEL INFERIOR FLOTANTE*/ 
@@ -876,66 +956,196 @@ onUnmounted(() => {
   bottom: 20px;
   left: 16px;
   right: 16px;
-  background: white;
-  border-radius: 20px;
-  padding: 16px;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+  padding: 20px;
   z-index: 15;
-  backdrop-filter: blur(6px);
-  animation: slideUp 0.4s ease;
+  animation: slideUp 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes slideUp {
+  from { transform: translateY(100px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.panel-handle {
+  width: 40px;
+  height: 4px;
+  background: #e0e0e0;
+  border-radius: 2px;
+  margin: 0 auto 15px;
+}
+
+.trip-meta {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid rgba(0,0,0,0.05);
+}
+
+.meta-row {
+  display: flex;
+  flex-direction: column;
+}
+
+.meta-label {
+  font-size: 0.7rem;
+  color: #888;
+  font-weight: 600;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.meta-value {
+  font-weight: 800;
+  color: #333;
+}
+
+.badge {
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.badge.in_progress { background: #E3F2FD; color: #1565C0; }
+.badge.pending { background: #FFF8E1; color: #F57F17; }
+.badge.completed { background: #E8F5E9; color: #2E7D32; }
+
+.route-info {
+  position: relative;
+  margin-bottom: 20px;
+}
+
+.connector-line {
+  position: absolute;
+  left: 6px;
+  top: 15px;
+  bottom: 35px;
+  width: 2px;
+  background: #eee;
+  z-index: 0;
+}
+
+.route-point {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+  margin-bottom: 15px;
+  position: relative;
+  z-index: 1;
+}
+
+.dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid white;
+  box-shadow: 0 0 0 2px #eee;
+  margin-top: 4px;
+  flex-shrink: 0;
+}
+
+.dot.origin { background: #7EDB76; box-shadow: 0 0 0 2px #7EDB76; }
+.dot.dest { background: #000; box-shadow: 0 0 0 2px #000; }
+
+.address p {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #333;
+}
+
+.address .label {
+  font-size: 0.7rem;
+  color: #999;
+  display: block;
+  margin-bottom: 2px;
+}
+
+.driver-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #f9f9f9;
+  padding: 12px;
+  border-radius: 16px;
+}
+
+.driver-icon {
+  font-size: 1.5rem;
+}
+
+.driver-status p {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #333;
+}
+
+.driver-status .label {
+  font-size: 0.7rem;
+  color: #888;
+  display: block;
 }
 
 .capas-chofer {
   position: absolute;
-  top: 68px;
+  top: 80px;
   left: 16px;
   z-index: 18;
   display: flex;
+  flex-direction: column;
   gap: 10px;
 }
 
 .capa-btn {
-  background: rgba(255, 255, 255, 0.95);
-  border: 1px solid rgba(0,0,0,0.08);
-  border-radius: 999px;
-  padding: 8px 12px;
+  padding: 8px 16px;
+  font-size: 0.8rem;
   font-weight: 700;
-  cursor: pointer;
-  box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #555;
+  justify-content: flex-start;
+  width: fit-content;
 }
 
 .capa-btn.on {
   background: #111111;
   color: #ffffff;
-}
-
-@keyframes slideUp {
-  from { transform: translateY(30px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
-}
-
-.info-panel p {
-  margin: 6px 0;
-  font-size: 0.85rem;
-}
-
-/* ESTADO DESTACADO */
-.info-panel p:nth-child(2) {
-  font-weight: 700;
-  color: #1f78ff;
+  border-color: #111;
 }
 
 /* BOXES */
 .estado-box {
-  margin-top: 80px;
-  background: white;
-  border-radius: 14px;
-  padding: 16px;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 30;
   text-align: center;
+  padding: 30px;
+  min-width: 200px;
 }
 
 .estado-box.error {
-  color: #b00020;
-} 
+  color: #D32F2F;
+  border-left: 4px solid #D32F2F;
+}
+
+.loader-spin {
+  width: 30px;
+  height: 30px;
+  border: 3px solid #eee;
+  border-top-color: #7EDB76;
+  border-radius: 50%;
+  animation: spin 1s infinite linear;
+  margin: 0 auto 10px;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
 
 </style>
