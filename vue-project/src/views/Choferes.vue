@@ -95,6 +95,17 @@ function formatTripCode(id) {
   return `PX-${compact.slice(-6).padStart(6, "0")}`;
 }
 
+const estadoLabels = {
+  pendiente: 'Pendiente',
+  en_progreso: 'En progreso',
+  completado: 'Completado',
+  cancelado: 'Cancelado',
+}
+
+function formatEstado(estado) {
+  return estadoLabels[estado] ?? String(estado).replace(/_/g, ' ')
+}
+
 function cambiarTab(tab) {
   tabActiva.value = tab;
 }
@@ -242,7 +253,7 @@ function mostrarMapa(latitud, longitud) {
           >
             <div class="card-header">
               <h3 :title="`ID real: ${porte.id}`">Porte {{ formatTripCode(porte.id) }} ({{ porte.tipo }})</h3>
-              <span :class="['estado-tag', porte.estado]">{{ porte.estado.toUpperCase() }}</span>
+              <span :class="['estado-tag', porte.estado]">{{ formatEstado(porte.estado) }}</span>
             </div>
             
             <div class="card-body">
@@ -294,7 +305,7 @@ function mostrarMapa(latitud, longitud) {
           >
             <div class="card-header">
               <h3 :title="`ID real: ${porte.id}`">Porte {{ formatTripCode(porte.id) }} ({{ porte.tipo }})</h3>
-              <span :class="['estado-tag', porte.estado]">{{ porte.estado.toUpperCase() }}</span>
+              <span :class="['estado-tag', porte.estado]">{{ formatEstado(porte.estado) }}</span>
             </div>
 
             <div class="card-body">
