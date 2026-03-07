@@ -21,6 +21,7 @@ const mostrarTrafico = ref(false);
 const mostrarTransito = ref(false);
 const seguimientoActivo = ref(true);
 const objetivoLabel = ref("Origen");
+const mostrarModalConfirmacion = ref(false);
 
 let map = null;
 let directionsRenderer = null;
@@ -679,30 +680,24 @@ async function iniciarTrackingSiEsChoferDelPorte() {
   );
 }
 
-async function finalizarViaje() {
+async function intentarFinalizarViaje() {
+  console.log("--> Clic detectado en 'Finalizar viaje'");
   if (!porte.value?.id) return;
+  
   if (estado.value !== "in_progress") {
     alert("Solo se puede finalizar un viaje en progreso.");
     return;
   }
 
-  const confirmar = window.confirm("¿Seguro que quieres finalizar el viaje?");
-  if (!confirmar) return;
+  // En lugar de window.confirm (que el navegador estaba bloqueando con 'false'),
+  // mostramos nuestro modal personalizado.
+  mostrarModalConfirmacion.value = true;
+}
 
-  finalizando.value = true;
-  try {
-    const actualizado = await actualizarEstadoViaje(porte.value.id, "completed");
-    if (!actualizado) {
-      alert("No se pudo finalizar el viaje.");
-      return;
-    }
-    estado.value = obtenerEstadoTrip(actualizado) || "completed";
-  } catch (e) {
-    console.error("Error al finalizar viaje:", e);
-    alert("Error al finalizar el viaje.");
-  } finally {
-    finalizando.value = false;
-  }
+function procederAlCobro() {
+  mostrarModalConfirmacion.value = false;
+  console.log("Redirigiendo a pago para el viaje:", porte.value.id);
+  router.push(`/payment/${porte.value.id}`);
 }
 
 onMounted(async () => {
@@ -723,8 +718,7 @@ onMounted(async () => {
       }
 
       puedeFinalizar.value =
-        user?.role === "driver" &&
-        porte.value?.driver_id === user?.id &&
+        (user?.role === "admin" || (user?.role === "driver" && porte.value?.driver_id === user?.id)) &&
         estado.value === "in_progress";
     } else {
       // Cliente: mantiene la UI actual (ruta completa + movimiento realtime).
@@ -762,7 +756,7 @@ onUnmounted(() => {
         v-if="puedeFinalizar"
         class="finalizar-btn shimmer-btn"
         :disabled="estado !== 'in_progress' || finalizando"
-        @click="finalizarViaje"
+        @click.stop="intentarFinalizarViaje"
       >
         {{ finalizando ? "Finalizando..." : "Finalizar viaje" }}
       </button>
@@ -793,7 +787,7 @@ onUnmounted(() => {
             <div class="dot origin"></div>
             <div class="address">
               <span class="label">Origen</span>
-              <p>{{ fmtCoord(porte?.origin_lat, porte?.origin_lng) }}</p>
+              <p>{{ porte?.origin_name || fmtCoord(porte?.origin_lat, porte?.origin_lng) }}</p>
             </div>
           </div>
           <div class="connector-line"></div>
@@ -801,7 +795,7 @@ onUnmounted(() => {
             <div class="dot dest"></div>
             <div class="address">
               <span class="label">Destino</span>
-              <p>{{ fmtCoord(porte?.destination_lat, porte?.destination_lng) }}</p>
+              <p>{{ porte?.destination_name || fmtCoord(porte?.destination_lat, porte?.destination_lng) }}</p>
             </div>
           </div>
         </div>
@@ -810,7 +804,7 @@ onUnmounted(() => {
           <div class="driver-icon">🚛</div>
           <div class="driver-status">
             <span class="label">Ubicación Chofer</span>
-            <p>{{ fmtCoord(choferLatLng.lat, choferLatLng.lng) }}</p>
+            <p>{{ fmtCoord(choferLatLng.lat, choferLatLng.lng) }} (Coord)</p>
           </div>
         </div>
       </div>
@@ -833,6 +827,18 @@ onUnmounted(() => {
       </div>
 
       <div ref="mapContainer" class="mapa"></div>
+
+      <!-- Modal de Confirmación Custom -->
+      <div v-if="mostrarModalConfirmacion" class="modal-overlay">
+        <div class="modal-content glass-card">
+          <h2>Finalizar Viaje</h2>
+          <p>¿Deseas finalizar el viaje y proceder al cobro?</p>
+          <div class="modal-actions">
+            <button class="cancel-btn glass-btn" @click="mostrarModalConfirmacion = false">Cancelar</button>
+            <button class="confirm-btn shimmer-btn" @click="procederAlCobro">Proceder</button>
+          </div>
+        </div>
+      </div>
     </template>
   </div>
 </template>
@@ -926,8 +932,15 @@ onUnmounted(() => {
   transition: transform 0.2s;
 }
 
-.finalizar-btn:active {
+.finalizar-btn:active:not(:disabled) {
   transform: scale(0.95);
+}
+
+.finalizar-btn:disabled {
+  background: #666;
+  cursor: not-allowed;
+  animation: none;
+  opacity: 0.7;
 }
 
 .shimmer-btn {
@@ -1148,4 +1161,74 @@ onUnmounted(() => {
   to { transform: rotate(360deg); }
 }
 
+/* MODAL DE CONFIRMACIÓN */
+.modal-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 0.2s ease;
+}
+
+.modal-content {
+  padding: 30px 20px;
+  text-align: center;
+  max-width: 320px;
+  width: 90%;
+  animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.modal-content h2 {
+  margin-top: 0;
+  font-size: 1.3rem;
+  color: #111;
+  font-weight: 800;
+}
+
+.modal-content p {
+  font-size: 0.9rem;
+  color: #555;
+  margin-bottom: 25px;
+  font-weight: 600;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.modal-actions .cancel-btn {
+  padding: 10px 20px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #555;
+  border-radius: 20px;
+}
+
+.modal-actions .confirm-btn {
+  padding: 10px 20px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #fff;
+  background: #111;
+  border: none;
+  border-radius: 20px;
+  cursor: pointer;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes popIn {
+  from { transform: scale(0.9); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
 </style>

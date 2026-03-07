@@ -106,7 +106,7 @@
           </div>
         </div>
 
-        <button class="changePass-button glass-btn" @click="mostrarModalPassword = true">🔐 Cambiar contraseña</button>
+        <button class="changePass-button glass-btn" @click="$router.push('/perfil')">👤 MODIFICAR PERFIL</button>
 
         <button class="logout-button glass-btn danger" @click="cerrarSesion">🚪 Cerrar sesión</button>
 

@@ -370,6 +370,9 @@ function mostrarMapa(latitud, longitud) {
             </div>
           </div>
 
+          <button class="btn-perfil" @click="$router.push('/perfil')" style="width: 100%; padding: 14px; background: white; color: #333; border: 1px solid #ddd; border-radius: 12px; font-weight: 700; cursor: pointer; margin-bottom: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.05);">
+            👤 Editar Perfil
+          </button>
           <!-- BOTÓN CERRAR SESIÓN -->
           <button class="btn-cerrar-sesion" @click="cerrarSesion">
             🚪 Cerrar Sesión

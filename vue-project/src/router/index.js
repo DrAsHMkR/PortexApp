@@ -11,12 +11,20 @@ import Admin from "../views/Admin.vue";
 import Login from "../views/Login.vue";
 import Register from "../views/Register.vue";
 import Verify from "../views/Verify.vue";
+import Profile from "../views/Profile.vue";
+import Payment from "../views/Payment.vue";
 
 const routes = [
   {
     path: "/verify",
     name: "Verify",
     component: Verify
+  },
+  {
+    path: "/perfil",
+    name: "Perfil",
+    component: Profile,
+    meta: { requiresAuth: true }
   },
   {
     path: "/rastreo",
@@ -73,6 +81,12 @@ const routes = [
     name: "Inicio",
     component: Inicio,
     meta: { requiresAuth: true, roles: ['user', 'client', 'admin'] }
+  },
+  {
+    path: "/payment/:id",
+    name: "Payment",
+    component: Payment,
+    meta: { requiresAuth: true, roles: ['driver', 'admin'] }
   },
   {
     path: "/:pathMatch(.*)*",

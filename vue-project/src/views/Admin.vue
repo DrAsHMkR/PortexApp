@@ -10,6 +10,7 @@
           <span v-if="isLoading" class="loader-spin">↻</span>
           <span v-else>Actualizar</span>
         </button>
+        <button class="btn-refresh glass-btn" @click="$router.push('/perfil')">👤 Editar perfil</button>
         <button class="btn-logout glass-btn danger" @click="cerrarSesion">Cerrar sesión</button>
       </div>
     </header>
