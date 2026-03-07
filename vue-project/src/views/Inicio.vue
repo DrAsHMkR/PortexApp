@@ -41,7 +41,7 @@
 
         <div v-else class="no-portes">
           <img
-            src="/assets/Portex Camioneta.jpg"
+            src="/assets/Camioneta.png"
             alt="No hay portes"
             class="no-portes-img"
             :class="{ moverCamioneta: animandoCamioneta }"

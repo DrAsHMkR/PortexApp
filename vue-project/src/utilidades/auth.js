@@ -10,14 +10,28 @@ export async function loginUser(email, password) {
     password,
   }) // [web:58]
 
-  if (error || !data.user) {
+  if (error) {
+    if (error.message.includes('Email not confirmed') || error.message.includes('confirm')) {
+      const userData = { _unverified: true, email }
+      localStorage.setItem('currentUser', JSON.stringify(userData))
+      return userData
+    }
     console.error('Error al iniciar sesión:', error?.message)
     return null
   }
 
-  const user = data.user
+  if (!data?.user) {
+    return null
+  }
 
-  // ⬇️ NUEVO: leer el perfil desde la tabla profiles
+  return await completeUserSession(data.user)
+}
+
+/**
+ * Toma un usuario de Supabase, busca su perfil y sincroniza el localStorage.
+ * Útil para completar el login tras la verificación.
+ */
+export async function completeUserSession(user) {
   const { data: profile, error: profileError } = await supabase
     .from('profiles')
     .select('role, name')
@@ -31,16 +45,8 @@ export async function loginUser(email, password) {
   const previousUser = getCurrentUser()
   const resolvedRole = profile?.role ?? previousUser?.role ?? 'user'
 
-  if (!profile?.role) {
-    console.warn('loginUser: profile.role no disponible, usando fallback role=', resolvedRole, {
-      userId: user.id,
-      profile,
-      profileError: profileError?.message || null
-    })
-  }
-
   const userData = {
-    id: user.id,                         // UUID real de Supabase
+    id: user.id,
     email: user.email,
     role: resolvedRole,
     name: profile?.name || user.user_metadata?.name || user.email,

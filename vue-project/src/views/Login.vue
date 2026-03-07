@@ -88,6 +88,11 @@ export default {
       this.cargando = false
 
       if (currentUser) {
+        if (currentUser._unverified) {
+          this.$router.push({ name: 'Verify' })
+          return
+        }
+
         if (currentUser.role === 'admin') {
           this.$router.push({ name: 'Admin' })
         } else if (currentUser.role === 'driver') {

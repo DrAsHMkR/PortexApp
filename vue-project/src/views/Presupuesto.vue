@@ -266,8 +266,19 @@ body {
 }
 
 .container img {
-  width: 80px;
   transition: transform 0.2s;
+}
+
+.cocheP img {
+  width: 60px;
+}
+
+.cocheM img {
+  width: 80px;
+}
+
+.cocheG img {
+  width: 100px;
 }
 
 .container > div:hover img {
@@ -450,8 +461,16 @@ body {
     font-size: 1.3rem;
   }
 
-  .container img {
+  .cocheP img {
+    width: 45px;
+  }
+
+  .cocheM img {
     width: 60px;
+  }
+
+  .cocheG img {
+    width: 75px;
   }
 }
 

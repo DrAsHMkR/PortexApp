@@ -10,9 +10,14 @@ import Rastreo from "../views/Rastreo.vue";
 import Admin from "../views/Admin.vue";
 import Login from "../views/Login.vue";
 import Register from "../views/Register.vue";
+import Verify from "../views/Verify.vue";
 
 const routes = [
-
+  {
+    path: "/verify",
+    name: "Verify",
+    component: Verify
+  },
   {
     path: "/rastreo",
     name: "Rastreo",
@@ -86,6 +91,16 @@ router.beforeEach((to, from, next) => {
   const user = getCurrentUser();
   const requiresAuth = to.meta.requiresAuth;
   const roles = to.meta.roles;
+
+  // Si el usuario marcó login pero devolvió _unverified (guardado en auth temporal si lo decidiéramos, 
+  // pero generalmente _unverified no guarda sesión). Sin embargo, si supabase dice que hay user, 
+  // user.email_confirmed_at es el flag nativo. 
+  // Para protegernos, verificamos si el usuario actual tiene sesión y rol:
+  if (isAuth && user?._unverified) {
+    if (to.name !== 'Verify' && to.name !== 'Login' && to.name !== 'Register') {
+      return next({ name: 'Verify' });
+    }
+  }
 
   // Si necesita autenticación
   if (requiresAuth) {
